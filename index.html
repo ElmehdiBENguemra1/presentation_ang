@@ -1,0 +1,4733 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Power of Words · MSc Seminar</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+    rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box
+    }
+
+    :root {
+      --ink: #08080a;
+      --ink-2: #121215;
+      --ink-3: #1a1a1e;
+      --ink-4: #252529;
+      --paper: #f7f5f0;
+      --paper-2: #ece8de;
+      --paper-3: #d8d3c6;
+      --g1: #3a3a3f;
+      --g2: #6a6a70;
+      --g3: #9a9a9e;
+      --g4: #c5c5c8;
+      --g5: #e5e2da;
+      --line: rgba(255, 255, 255, 0.10);
+      --line-2: rgba(255, 255, 255, 0.22);
+      --line-l: rgba(255, 255, 255, 0.10);
+      --line-l2: rgba(255, 255, 255, 0.22);
+      --sans: 'Inter', system-ui, sans-serif;
+      --serif: 'Instrument Serif', Georgia, serif;
+      --mono: 'JetBrains Mono', monospace;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    html,
+    body {
+      height: 100%;
+      background: var(--ink);
+      font-family: var(--sans);
+      color: var(--paper);
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+      letter-spacing: -0.005em
+    }
+
+    img {
+      display: block;
+      max-width: 100%
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+      background: none;
+      border: none;
+      cursor: pointer
+    }
+
+    /* ===================== DECK SHELL ===================== */
+    .deck-shell {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background:
+        radial-gradient(ellipse at 20% 10%, #1a1a1e 0%, transparent 50%),
+        radial-gradient(ellipse at 80% 90%, #131316 0%, transparent 50%),
+        #050507
+    }
+
+    .deck {
+      position: relative;
+      width: 100%;
+      max-width: 1600px;
+      aspect-ratio: 16/9;
+      background: var(--ink);
+      border-radius: 2px;
+      overflow: hidden;
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 60px 120px -40px rgba(0, 0, 0, 0.9)
+    }
+
+    /* ===================== FULLSCREEN / PRESENTATION MODE ===================== */
+    .is-presenting,
+    .is-presenting body {
+      background: #000 !important;
+    }
+
+    .is-presenting .deck-shell {
+      padding: 0 !important;
+      background: #000 !important;
+      overflow: hidden;
+    }
+
+    .is-presenting .deck {
+      width: 1600px !important;
+      height: 900px !important;
+      max-width: none !important;
+      aspect-ratio: auto !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+      transform-origin: center center;
+      will-change: transform;
+    }
+
+    .is-presenting .slide-id {
+      font-size: 14px;
+    }
+
+    .is-presenting .controls {
+      opacity: 0.35;
+      transition: opacity .3s;
+    }
+
+    .is-presenting .controls:hover {
+      opacity: 1;
+    }
+
+    /* progress rail */
+    .rail {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: rgba(255, 255, 255, 0.06);
+      z-index: 200;
+      view-transition-name: rail
+    }
+
+    .rail-fill {
+      height: 100%;
+      width: 0;
+      background: var(--paper);
+      transition: width .8s var(--ease);
+      view-transition-name: rail-fill
+    }
+
+    /* counter badge */
+    .slide-id {
+      position: absolute;
+      top: 24px;
+      right: 32px;
+      z-index: 150;
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: .18em;
+      color: rgba(255, 255, 255, .4);
+      text-transform: uppercase;
+      view-transition-name: slide-id
+    }
+
+    .slide-id .n {
+      color: var(--paper);
+      font-weight: 600
+    }
+
+    /* ===================== SLIDE BASE ===================== */
+    .slide {
+      position: absolute;
+      inset: 0;
+      background: var(--ink);
+      color: var(--paper);
+      opacity: 0;
+      visibility: hidden;
+      overflow: hidden;
+      z-index: 1;
+      transition: opacity .9s var(--ease), visibility .9s var(--ease)
+    }
+
+    .slide.active {
+      opacity: 1;
+      visibility: visible;
+      z-index: 10
+    }
+
+    .slide.active .r {
+      animation: reveal .9s var(--ease-out) both;
+      animation-delay: calc(var(--i, 0)*90ms + 150ms)
+    }
+
+    .slide.active .r-fast {
+      animation: reveal .7s var(--ease-out) both;
+      animation-delay: calc(var(--i, 0)*60ms + 100ms)
+    }
+
+    .slide.active .scale-in {
+      animation: scaleIn 1.2s var(--ease-out) both;
+      animation-delay: calc(var(--i, 0)*100ms + 200ms)
+    }
+
+    @keyframes reveal {
+      from {
+        opacity: 0;
+        transform: translateY(24px)
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0)
+      }
+    }
+
+    @keyframes scaleIn {
+      from {
+        opacity: 0;
+        transform: scale(1.08)
+      }
+
+      to {
+        opacity: 1;
+        transform: scale(1)
+      }
+    }
+
+    .photo {
+      position: relative;
+      overflow: hidden;
+      background: #000
+    }
+
+    .photo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: grayscale(1) contrast(1.05) brightness(.95)
+    }
+
+    .photo::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, transparent 60%, rgba(0, 0, 0, .4) 100%);
+      pointer-events: none
+    }
+
+    .eyebrow {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: .22em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, .5);
+      display: flex;
+      align-items: center;
+      gap: 10px
+    }
+
+    .eyebrow::before {
+      content: '';
+      width: 22px;
+      height: 1px;
+      background: currentColor
+    }
+
+    .display {
+      font-family: var(--serif);
+      font-weight: 400;
+      line-height: .9;
+      letter-spacing: -0.02em
+    }
+
+    .display em {
+      font-style: italic;
+      opacity: .85
+    }
+
+    .lede {
+      font-size: 17px;
+      line-height: 1.55;
+      color: rgba(255, 255, 255, .7);
+      max-width: 520px;
+      font-weight: 300
+    }
+
+    /* ===================== NAV ===================== */
+    .controls {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      padding: 5px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, .1);
+      border-radius: 100px;
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      z-index: 1000;
+      box-shadow: 0 20px 60px -20px rgba(0, 0, 0, .6);
+      transition: opacity .3s
+    }
+
+    .ctrl {
+      padding: 9px 14px;
+      border-radius: 100px;
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, .6);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all .2s var(--ease)
+    }
+
+    .ctrl:hover:not(:disabled) {
+      background: rgba(255, 255, 255, .08);
+      color: var(--paper)
+    }
+
+    .ctrl:disabled {
+      opacity: .25;
+      cursor: default
+    }
+
+    .ctrl svg {
+      width: 12px;
+      height: 12px
+    }
+
+    .ctrl.primary {
+      background: rgba(255, 255, 255, .12);
+      color: var(--paper)
+    }
+
+    .ctrl.primary:hover {
+      background: rgba(255, 255, 255, .2)
+    }
+
+    .divider {
+      width: 1px;
+      height: 16px;
+      background: rgba(255, 255, 255, .12);
+      margin: 0 4px
+    }
+
+    /* ===================== NOTES ===================== */
+    .notes-panel {
+      position: fixed;
+      left: 50%;
+      bottom: 0;
+      transform: translate(-50%, 100%);
+      width: calc(100% - 40px);
+      max-width: 1600px;
+      max-height: 45vh;
+      background: rgba(8, 8, 10, 0.98);
+      border: 1px solid rgba(255, 255, 255, .1);
+      border-bottom: none;
+      border-radius: 2px 2px 0 0;
+      backdrop-filter: blur(40px);
+      z-index: 2000;
+      transition: transform .5s var(--ease);
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 -30px 60px -20px rgba(0, 0, 0, .8)
+    }
+
+    .notes-panel.open {
+      transform: translate(-50%, 0)
+    }
+
+    .notes-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 24px;
+      border-bottom: 1px solid rgba(255, 255, 255, .08)
+    }
+
+    .notes-head span {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: .24em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, .5)
+    }
+
+    .notes-close {
+      color: rgba(255, 255, 255, .4);
+      font-size: 22px;
+      line-height: 1;
+      padding: 0 8px
+    }
+
+    .notes-close:hover {
+      color: var(--paper)
+    }
+
+    .notes-body {
+      padding: 20px 28px 28px;
+      overflow-y: auto;
+      color: rgba(255, 255, 255, .75);
+      font-size: 14px;
+      line-height: 1.7
+    }
+
+    .notes-body .n-head {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      margin: 18px 0 8px
+    }
+
+    .notes-body .n-head:first-child {
+      margin-top: 0
+    }
+
+    .notes-body .n-label {
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, .4)
+    }
+
+    .notes-body .n-time {
+      font-family: var(--mono);
+      font-size: 9px;
+      color: rgba(255, 255, 255, .35);
+      padding: 1px 8px;
+      border: 1px solid rgba(255, 255, 255, .1);
+      border-radius: 100px
+    }
+
+    .notes-body .n-text {
+      font-size: 14px;
+      line-height: 1.7;
+      color: rgba(255, 255, 255, .72);
+      margin-bottom: 6px
+    }
+
+    .notes-body .n-text strong {
+      color: var(--paper);
+      font-weight: 600
+    }
+
+    .notes-body .n-text em {
+      color: var(--paper);
+      font-style: italic
+    }
+
+    .notes-body .n-q {
+      margin-top: 16px;
+      padding: 14px 18px;
+      background: rgba(255, 255, 255, .04);
+      border-left: 2px solid var(--paper);
+      border-radius: 2px;
+      font-size: 13px;
+      line-height: 1.65
+    }
+
+    .notes-body .n-q strong {
+      display: block;
+      font-family: var(--mono);
+      font-size: 9px;
+      font-weight: 600;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, .4);
+      margin-bottom: 6px
+    }
+
+    .notes-body .n-q em {
+      color: var(--paper)
+    }
+
+    /* ===================== VIEW TRANSITIONS ===================== */
+    ::view-transition-old(root) {
+      animation: vt-out .75s var(--ease-out) both
+    }
+
+    ::view-transition-new(root) {
+      animation: vt-in .75s var(--ease-out) both
+    }
+
+    @keyframes vt-out {
+      0% {
+        opacity: 1;
+        transform: scale(1);
+        filter: blur(0)
+      }
+
+      100% {
+        opacity: 0;
+        transform: scale(.94);
+        filter: blur(14px)
+      }
+    }
+
+    @keyframes vt-in {
+      0% {
+        opacity: 0;
+        transform: scale(1.06);
+        filter: blur(14px)
+      }
+
+      100% {
+        opacity: 1;
+        transform: scale(1);
+        filter: blur(0)
+      }
+    }
+
+    ::view-transition-old(rail-fill),
+    ::view-transition-new(rail-fill) {
+      animation-duration: .9s
+    }
+
+    ::view-transition-old(slide-id),
+    ::view-transition-new(slide-id) {
+      animation-duration: .6s
+    }
+
+    /* ==========================================================
+   SLIDE 1 — HERO
+   ========================================================== */
+    .slide-hero {
+      background: #000;
+      color: var(--paper)
+    }
+
+    .hero-bg {
+      position: absolute;
+      inset: 0;
+      overflow: hidden
+    }
+
+    .hero-bg img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: .32;
+      filter: grayscale(1) contrast(1.2) brightness(.7);
+      transform: scale(1.08);
+      transition: transform 12s ease-out
+    }
+
+    .slide.active .hero-bg img {
+      transform: scale(1.02)
+    }
+
+    .hero-bg::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(115deg, rgba(0, 0, 0, .95) 0%, rgba(0, 0, 0, .6) 45%, rgba(0, 0, 0, .25) 100%);
+      z-index: 1
+    }
+
+    .hero-bg::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(0deg, rgba(0, 0, 0, .85) 0%, transparent 40%);
+      z-index: 1
+    }
+
+    .hero-content {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: auto 1fr auto;
+      padding: 56px 64px 48px;
+      z-index: 5
+    }
+
+    .hero-meta {
+      grid-column: 1/-1;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: .24em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, .55)
+    }
+
+    .hero-meta .dot {
+      width: 4px;
+      height: 4px;
+      background: rgba(255, 255, 255, .4);
+      border-radius: 50%
+    }
+
+    .hero-main {
+      grid-column: 1/-1;
+      align-self: center;
+      max-width: 1000px
+    }
+
+    .hero-title {
+      font-family: var(--serif);
+      font-weight: 400;
+      font-size: clamp(72px, 10.5vw, 168px);
+      line-height: .86;
+      letter-spacing: -0.03em;
+      color: var(--paper);
+      margin: 0 0 28px
+    }
+
+    .hero-title em {
+      font-style: italic;
+      color: rgba(255, 255, 255, .72)
+    }
+
+    .hero-sub {
+      font-size: 20px;
+      font-weight: 300;
+      line-height: 1.5;
+      max-width: 600px;
+      color: rgba(255, 255, 255, .72)
+    }
+
+    .hero-foot {
+      grid-column: 1/-1;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      padding-top: 28px;
+      border-top: 1px solid rgba(255, 255, 255, .15)
+    }
+
+    .hero-author strong {
+      display: block;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--paper);
+      margin-bottom: 4px
+    }
+
+    .hero-author span {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, .5)
+    }
+
+    .hero-tags {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      max-width: 50%
+    }
+
+    .hero-tags span {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, .7);
+      padding: 6px 12px;
+      border: 1px solid rgba(255, 255, 255, .2);
+      border-radius: 100px
+    }
+
+    .hero-float {
+      position: absolute;
+      right: 64px;
+      top: 18%;
+      width: 240px;
+      padding: 10px 10px 40px;
+      background: #fff;
+      transform: rotate(3deg);
+      box-shadow: 0 30px 60px -20px rgba(0, 0, 0, .7);
+      z-index: 8
+    }
+
+    .hero-float img {
+      width: 100%;
+      height: 200px;
+      object-fit: cover;
+      filter: grayscale(1) contrast(1.15)
+    }
+
+    .hero-float span {
+      position: absolute;
+      bottom: 12px;
+      left: 14px;
+      font-family: var(--mono);
+      font-size: 9px;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      color: rgba(8, 8, 10, .6)
+    }
+
+    /* ==========================================================
+   SLIDE 2 — SECTION 01
+   ========================================================== */
+    .slide-sec {
+      background: var(--ink);
+      color: var(--paper)
+    }
+
+    .slide-sec .giant {
+      position: absolute;
+      font-family: var(--serif);
+      font-weight: 400;
+      font-size: 44vw;
+      line-height: .78;
+      color: transparent;
+      -webkit-text-stroke: 1.5px rgba(255, 255, 255, .14);
+      letter-spacing: -0.06em;
+      pointer-events: none;
+      transform: translate(-8%, -8%)
+    }
+
+    .sec-content {
+      position: relative;
+      z-index: 5;
+      height: 100%;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      padding: 48px 64px 44px
+    }
+
+    .sec-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start
+    }
+
+    .sec-head .left {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: .24em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, .5)
+    }
+
+    .sec-head .right {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: .24em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, .35)
+    }
+
+    .sec-main {
+      align-self: end;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 60px;
+      align-items: end;
+      margin-bottom: 36px
+    }
+
+    .sec-main h2 {
+      font-family: var(--serif);
+      font-weight: 400;
+      font-size: clamp(56px, 7vw, 110px);
+      line-height: .9;
+      letter-spacing: -0.03em;
+      color: var(--paper)
+    }
+
+    .sec-main h2 em {
+      font-style: italic;
+      color: rgba(255, 255, 255, .6)
+    }
+
+    .sec-items {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      padding-left: 24px;
+      border-left: 1px solid rgba(255, 255, 255, .12)
+    }
+
+    .sec-items .item {
+      display: grid;
+      grid-template-columns: 32px 1fr;
+      gap: 14px;
+      align-items: start
+    }
+
+    .sec-items .num {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: .16em;
+      color: rgba(255, 255, 255, .35);
+      padding-top: 2px
+    }
+
+    .sec-items .item strong {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--paper);
+      margin-bottom: 3px
+    }
+
+    .sec-items .item span {
+      font-size: 12px;
+      color: rgba(255, 255, 255, .5);
+      line-height: 1.5
+    }
+
+    .sec-photo {
+      position: absolute;
+      right: -60px;
+      bottom: -60px;
+      width: 280px;
+      height: 320px;
+      overflow: hidden;
+      opacity: .55;
+      z-index: 3;
+      box-shadow: -30px -30px 80px rgba(0, 0, 0, .6)
+    }
+
+    .sec-photo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: grayscale(1) contrast(1.1) brightness(.7)
+    }
+
+    /* ==========================================================
+   SLIDE 3 — HUMAN ACTIVITY
+   ========================================================== */
+    .slide-human {
+      background: var(--ink);
+      color: var(--paper)
+    }
+
+    .human-grid {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      grid-template-rows: auto 1fr auto;
+      padding: 48px 64px 44px;
+      gap: 0
+    }
+
+    .human-head {
+      grid-column: 1/-1;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--line-l)
+    }
+
+    .human-head .eyebrow {
+      color: rgba(255, 255, 255, .5)
+    }
+
+    .human-head .badge {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: .22em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, .4)
+    }
+
+    .human-body {
+      grid-column: 1/2;
+      align-self: center;
+      padding: 24px 0
+    }
+
+    .human-body h2 {
+      font-family: var(--serif);
+      font-weight: 400;
+      font-size: clamp(44px, 5vw, 72px);
+      line-height: .95;
+      letter-spacing: -0.02em;
+      color: var(--paper);
+      margin-bottom: 20px
+    }
+
+    .human-body h2 em {
+      font-style: italic;
+      color: rgba(255, 255, 255, .6)
+    }
+
+    .human-body .lede {
+      margin-bottom: 28px;
+      color: rgba(255, 255, 255, .65)
+    }
+
+    .human-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      counter-reset: nl;
+      display: flex;
+      flex-direction: column;
+      gap: 16px
+    }
+
+    .human-list li {
+      counter-increment: nl;
+      display: grid;
+      grid-template-columns: 32px 1fr;
+      gap: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line-l);
+      font-size: 14px;
+      line-height: 1.6;
+      color: rgba(255, 255, 255, .75)
+    }
+
+    .human-list li:first-child {
+      padding-top: 0;
+      border-top: none
+    }
+
+    .human-list li::before {
+      content: counter(nl, decimal-leading-zero);
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: .1em;
+      color: rgba(255, 255, 255, .35);
+      padding-top: 3px
+    }
+
+    .human-list strong {
+      color: var(--paper);
+      font-weight: 600
+    }
+
+    .human-photos {
+      grid-column: 2/3;
+      grid-row: 2/4;
+      position: relative;
+      margin-left: 32px
+    }
+
+    .human-photos .p {
+      position: absolute;
+      overflow: hidden;
+      background: #000;
+      box-shadow: 0 30px 60px -20px rgba(0, 0, 0, .6)
+    }
+
+    .human-photos .p img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: grayscale(1) contrast(1.05) brightness(.85)
+    }
+
+    .human-photos .p1 {
+      top: 0;
+      right: 0;
+      width: 72%;
+      height: 52%
+    }
+
+    .human-photos .p2 {
+      top: 44%;
+      left: 0;
+      width: 56%;
+      height: 48%;
+      z-index: 2;
+      box-shadow: 0 40px 80px -20px rgba(0, 0, 0, .7)
+    }
+
+    .human-photos .p3 {
+      bottom: 0;
+      right: 6%;
+      width: 38%;
+      height: 32%;
+      z-index: 3;
+      box-shadow: 0 30px 60px -20px rgba(0, 0, 0, .6)
+    }
+
+    .human-photos .p .cap {
+      position: absolute;
+      bottom: 10px;
+      left: 12px;
+      font-family: var(--mono);
+      font-size: 8px;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, .75);
+      text-shadow: 0 1px 4px rgba(0, 0, 0, .8)
+    }
+
+    .human-photos .p::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, transparent 60%, rgba(0, 0, 0, .55) 100%);
+      pointer-events: none
+    }
+
+    .human-quote {
+      grid-column: 1/-1;
+      margin-top: 24px;
+      padding-top: 24px;
+      border-top: 1px solid var(--line-l);
+      display: flex;
+      align-items: center;
+      gap: 24px
+    }
+
+    .human-quote blockquote {
+      font-family: var(--serif);
+      font-style: italic;
+      font-size: 22px;
+      line-height: 1.35;
+      color: var(--paper);
+      max-width: 740px
+    }
+
+    .human-quote cite {
+      font-family: var(--mono);
+      font-style: normal;
+      font-size: 10px;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, .45);
+      white-space: nowrap;
+      padding-left: 20px;
+      border-left: 1px solid var(--line-l2)
+    }
+
+    /* ==========================================================
+   SLIDE 4 — REQUIREMENTS
+   ========================================================== */
+    .slide-req {
+      background: var(--ink);
+      color: var(--paper)
+    }
+
+    .req-grid {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      grid-template-rows: auto 1fr auto;
+      padding: 48px 64px 44px
+    }
+
+    .req-head {
+      grid-column: 1/-1;
+      display: flex;
+      justify-content: space-between;
+      padding-bottom: 22px;
+      border-bottom: 1px solid var(--line-l)
+    }
+
+    .req-head .eyebrow {
+      color: rgba(255, 255, 255, .5)
+    }
+
+    .req-body {
+      grid-column: 1/2;
+      align-self: center;
+      padding: 24px 0
+    }
+
+    .req-body h2 {
+      font-family: var(--serif);
+      font-weight: 400;
+      font-size: clamp(44px, 4.5vw, 66px);
+      line-height: .95;
+      letter-spacing: -0.02em;
+      margin-bottom: 16px;
+      color: var(--paper)
+    }
+
+    .req-body h2 em {
+      font-style: italic;
+      color: rgba(255, 255, 255, .65)
+    }
+
+    .req-body .lede {
+      color: rgba(255, 255, 255, .6);
+      max-width: 520px;
+      margin-bottom: 24px
+    }
+
+    .req-compare {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 20px
+    }
+
+    .req-col {
+      padding: 16px 18px;
+      border-left: 2px solid rgba(255, 255, 255, .15);
+      background: rgba(255, 255, 255, .02)
+    }
+
+    .req-col.good {
+      border-color: var(--paper)
+    }
+
+    .req-col .badge {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 9px;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 100px;
+      margin-bottom: 10px
+    }
+
+    .req-col.bad .badge {
+      color: rgba(255, 255, 255, .55);
+      border: 1px solid rgba(255, 255, 255, .2)
+    }
+
+    .req-col.good .badge {
+      background: var(--paper);
+      color: var(--ink)
+    }
+
+    .req-col blockquote {
+      font-size: 13px;
+      line-height: 1.55;
+      color: rgba(255, 255, 255, .85);
+      font-style: italic;
+      margin-bottom: 8px
+    }
+
+    .req-col.bad blockquote {
+      color: rgba(255, 255, 255, .6)
+    }
+
+    .req-col .verdict {
+      font-size: 11px;
+      color: rgba(255, 255, 255, .4);
+      line-height: 1.5
+    }
+
+    .req-taxonomy {
+      grid-column: 1/-1;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 20px
+    }
+
+    .req-taxonomy .cell {
+      padding: 14px 16px;
+      border: 1px solid var(--line-l);
+      background: rgba(255, 255, 255, .02)
+    }
+
+    .req-taxonomy .cell h4 {
+      font-family: var(--mono);
+      font-size: 9px;
+      font-weight: 600;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, .4);
+      margin-bottom: 6px
+    }
+
+    .req-taxonomy .cell p {
+      font-size: 12px;
+      color: rgba(255, 255, 255, .7);
+      line-height: 1.5
+    }
+
+    .req-photo {
+      grid-column: 2/3;
+      grid-row: 2/4;
+      position: relative;
+      margin: -20px -64px -44px 24px;
+      overflow: hidden
+    }
+
+    .req-photo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: grayscale(1) contrast(1.15) brightness(.55)
+    }
+
+    .req-photo::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      background: linear-gradient(90deg, var(--ink) 0%, transparent 40%),
+        linear-gradient(180deg, var(--ink) 0%, transparent 25%),
+        linear-gradient(0deg, var(--ink) 0%, transparent 25%)
+    }
+
+    .req-photo .label {
+      position: absolute;
+      bottom: 28px;
+      right: 28px;
+      z-index: 2;
+      font-family: var(--mono);
+      font-size: 9px;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, .6);
+      padding: 6px 12px;
+      border: 1px solid rgba(255, 255, 255, .25);
+      border-radius: 100px;
+      background: rgba(0, 0, 0, .4);
+      backdrop-filter: blur(10px)
+    }
+
+    /* ==========================================================
+   SLIDE 5 — SECTION 02
+   ========================================================== */
+    .slide-sec2 {
+      background: var(--ink)
+    }
+
+    .slide-sec2 .giant {
+      position: absolute;
+      right: -6%;
+      top: 50%;
+      transform: translateY(-50%);
+      font-family: var(--serif);
+      font-size: 52vw;
+      line-height: .78;
+      color: transparent;
+      -webkit-text-stroke: 1.5px rgba(255, 255, 255, .13);
+      letter-spacing: -0.06em;
+      pointer-events: none
+    }
+
+    .sec2-content {
+      position: relative;
+      z-index: 5;
+      height: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: auto 1fr auto;
+      padding: 48px 64px 44px;
+      gap: 0
+    }
+
+    .sec2-head {
+      grid-column: 1/-1;
+      display: flex;
+      justify-content: space-between;
+      padding-bottom: 22px;
+      border-bottom: 1px solid var(--line-l)
+    }
+
+    .sec2-main {
+      grid-column: 1/2;
+      grid-row: 2/3;
+      align-self: center
+    }
+
+    .sec2-main h2 {
+      font-family: var(--serif);
+      font-weight: 400;
+      font-size: clamp(56px, 7vw, 110px);
+      line-height: .88;
+      letter-spacing: -0.03em;
+      margin-bottom: 24px
+    }
+
+    .sec2-main h2 em {
+      font-style: italic;
+      color: rgba(255, 255, 255, .6)
+    }
+
+    .sec2-items {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      padding-top: 24px;
+      border-top: 1px solid var(--line-l);
+      max-width: 480px
+    }
+
+    .sec2-items .item {
+      display: grid;
+      grid-template-columns: 32px 1fr;
+      gap: 14px
+    }
+
+    .sec2-items .num {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: rgba(255, 255, 255, .35);
+      letter-spacing: .16em;
+      padding-top: 2px
+    }
+
+    .sec2-items .item strong {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 3px
+    }
+
+    .sec2-items .item span {
+      font-size: 12px;
+      color: rgba(255, 255, 255, .5);
+      line-height: 1.5
+    }
+
+    .sec2-code {
+      grid-column: 2/3;
+      grid-row: 2/4;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center
+    }
+
+    .sec2-code .code-mini {
+      position: absolute;
+      background: #0d0d10;
+      border: 1px solid rgba(255, 255, 255, .1);
+      padding: 16px 18px;
+      font-family: var(--mono);
+      font-size: 11px;
+      line-height: 1.8;
+      box-shadow: 0 30px 60px -20px rgba(0, 0, 0, .7);
+      width: 78%;
+      color: rgba(255, 255, 255, .8)
+    }
+
+    .sec2-code .code-mini .bar {
+      display: flex;
+      gap: 5px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, .06)
+    }
+
+    .sec2-code .code-mini .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, .15)
+    }
+
+    .sec2-code .cm1 {
+      transform: rotate(-4deg) translate(-8%, -20%);
+      z-index: 1
+    }
+
+    .sec2-code .cm2 {
+      transform: rotate(2deg) translate(8%, -5%);
+      z-index: 2
+    }
+
+    .sec2-code .cm3 {
+      transform: rotate(-1deg) translate(0, 24%);
+      z-index: 3
+    }
+
+    .sec2-code .kw {
+      color: #c4a3e8;
+      font-weight: 600
+    }
+
+    .sec2-code .typ {
+      color: #8fc3e8
+    }
+
+    .sec2-code .num-c {
+      color: #e8a06a
+    }
+
+    .sec2-code .dim {
+      color: rgba(255, 255, 255, .4)
+    }
+
+    /* ==========================================================
+   SLIDE 6 — CLEAN CODE
+   ========================================================== */
+    .slide-clean {
+      background: var(--ink)
+    }
+
+    .clean-bg {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      opacity: .18
+    }
+
+    .clean-bg img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: grayscale(1) contrast(1.3) brightness(.4)
+    }
+
+    .clean-grid {
+      position: relative;
+      z-index: 5;
+      height: 100%;
+      display: grid;
+      grid-template-rows: auto 1fr;
+      padding: 44px 56px 40px
+    }
+
+    .clean-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--line-l);
+      margin-bottom: 20px
+    }
+
+    .clean-head h2 {
+      font-family: var(--serif);
+      font-weight: 400;
+      font-size: clamp(36px, 4vw, 56px);
+      line-height: .95;
+      letter-spacing: -0.02em
+    }
+
+    .clean-head h2 em {
+      font-style: italic;
+      color: rgba(255, 255, 255, .6)
+    }
+
+    .clean-head .right {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: .22em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, .4);
+      text-align: right;
+      max-width: 200px;
+      line-height: 1.5
+    }
+
+    .clean-stage {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 20px
+    }
+
+    .code-card {
+      background: #0b0b0e;
+      border: 1px solid rgba(255, 255, 255, .09);
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1.9;
+      box-shadow: 0 40px 80px -30px rgba(0, 0, 0, .8);
+      width: 46%;
+      position: relative
+    }
+
+    .code-card .chrome {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, .06);
+      font-size: 10px;
+      color: rgba(255, 255, 255, .4);
+      letter-spacing: .1em;
+      text-transform: uppercase
+    }
+
+    .code-card .chrome .dots {
+      display: flex;
+      gap: 5px
+    }
+
+    .code-card .chrome .dots span {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, .15)
+    }
+
+    .code-card .chrome .name {
+      margin-left: 8px
+    }
+
+    .code-card .code {
+      padding: 14px 20px;
+      line-height: 1.9;
+      white-space: pre;
+      color: rgba(255, 255, 255, .8);
+      overflow-x: auto
+    }
+
+    .code-card .code .kw {
+      color: #c4a3e8;
+      font-weight: 600
+    }
+
+    .code-card .code .typ {
+      color: #8fc3e8
+    }
+
+    .code-card .code .num {
+      color: #e8a06a
+    }
+
+    .code-card .code .bad {
+      color: #e87a7a;
+      text-decoration: underline wavy #e87a7a;
+      text-underline-offset: 3px;
+      font-weight: 600
+    }
+
+    .code-card .code .good {
+      color: #a3e87a;
+      background: rgba(163, 232, 122, .1);
+      padding: 0 3px;
+      border-radius: 2px;
+      font-weight: 600
+    }
+
+    .code-card .code .hl-bad {
+      display: block;
+      background: rgba(232, 122, 122, .06);
+      border-left: 2px solid #e87a7a;
+      margin: 0 -20px;
+      padding: 0 20px
+    }
+
+    .code-card .code .hl-good {
+      display: block;
+      background: rgba(163, 232, 122, .06);
+      border-left: 2px solid #a3e87a;
+      margin: 0 -20px;
+      padding: 0 20px
+    }
+
+    .code-card .caption {
+      padding: 10px 18px;
+      border-top: 1px solid rgba(255, 255, 255, .06);
+      font-family: var(--sans);
+      font-size: 11px;
+      letter-spacing: .05em;
+      color: rgba(255, 255, 255, .5);
+      line-height: 1.5
+    }
+
+    .code-card.bad {
+      margin-right: -40px;
+      transform: rotate(-3deg);
+      z-index: 1;
+      margin-top: -20px
+    }
+
+    .code-card.good {
+      margin-left: -40px;
+      transform: rotate(1.5deg);
+      z-index: 2;
+      margin-top: 20px
+    }
+
+    .code-card.bad .tag {
+      position: absolute;
+      top: -14px;
+      left: 20px;
+      font-family: var(--mono);
+      font-size: 9px;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      background: #e87a7a;
+      color: #0b0b0e;
+      font-weight: 700
+    }
+
+    .code-card.good .tag {
+      position: absolute;
+      top: -14px;
+      right: 20px;
+      font-family: var(--mono);
+      font-size: 9px;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      background: #a3e87a;
+      color: #0b0b0e;
+      font-weight: 700
+    }
+
+    .clean-props {
+      position: absolute;
+      bottom: 32px;
+      left: 56px;
+      right: 56px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      z-index: 5
+    }
+
+    .clean-props .prop {
+      padding: 14px 18px;
+      border-top: 1px solid rgba(255, 255, 255, .15)
+    }
+
+    .clean-props .prop h4 {
+      font-family: var(--mono);
+      font-size: 9px;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, .4);
+      margin-bottom: 6px
+    }
+
+    .clean-props .prop p {
+      font-size: 12px;
+      color: rgba(255, 255, 255, .7);
+      line-height: 1.5
+    }
+
+    .clean-props .prop code {
+      font-family: var(--mono);
+      font-size: 11px;
+      background: rgba(255, 255, 255, .08);
+      padding: 1px 5px;
+      border-radius: 2px
+    }
+
+    /* ==========================================================
+   SLIDE 7 — CODE AS COMMUNICATION
+   ========================================================== */
+    .slide-comm {
+      background: var(--ink);
+      color: var(--paper)
+    }
+
+    .comm-grid {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      grid-template-rows: auto 1fr auto;
+      padding: 48px 64px 44px
+    }
+
+    .comm-head {
+      grid-column: 1/-1;
+      display: flex;
+      justify-content: space-between;
+      padding-bottom: 22px;
+      border-bottom: 1px solid var(--line-l)
+    }
+
+    .comm-head .eyebrow {
+      color: rgba(255, 255, 255, .5)
+    }
+
+    .comm-body {
+      grid-column: 1/2;
+      align-self: center;
+      padding: 24px 0
+    }
+
+    .comm-body h2 {
+      font-family: var(--serif);
+      font-weight: 400;
+      font-size: clamp(40px, 4.5vw, 64px);
+      line-height: .95;
+      letter-spacing: -0.02em;
+      margin-bottom: 16px;
+      color: var(--paper)
+    }
+
+    .comm-body h2 em {
+      font-style: italic;
+      color: rgba(255, 255, 255, .6)
+    }
+
+    .comm-body .lede {
+      max-width: 520px;
+      color: rgba(255, 255, 255, .65);
+      margin-bottom: 36px
+    }
+
+    .stats-wall {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0;
+      margin-bottom: 32px;
+      border-top: 1px solid var(--line-l);
+      padding-top: 28px
+    }
+
+    .stat {
+      border-right: 1px solid var(--line-l);
+      padding-right: 20px;
+      margin-right: 20px
+    }
+
+    .stat:last-child {
+      border-right: none;
+      margin-right: 0;
+      padding-right: 0
+    }
+
+    .stat .num {
+      font-family: var(--serif);
+      font-weight: 400;
+      font-size: clamp(48px, 5.5vw, 88px);
+      line-height: .85;
+      letter-spacing: -0.03em;
+      color: var(--paper);
+      margin-bottom: 10px
+    }
+
+    .stat .label {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, .45);
+      line-height: 1.5
+    }
+
+    .comm-principles {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px
+    }
+
+    .comm-principles .p {
+      padding: 16px 18px;
+      border: 1px solid var(--line-l);
+      background: rgba(255, 255, 255, .03)
+    }
+
+    .comm-principles .p h4 {
+      font-family: var(--mono);
+      font-size: 9px;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, .4);
+      margin-bottom: 8px
+    }
+
+    .comm-principles .p h3 {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: var(--paper)
+    }
+
+    .comm-principles .p p {
+      font-size: 12px;
+      line-height: 1.55;
+      color: rgba(255, 255, 255, .6)
+    }
+
+    .comm-photos {
+      grid-column: 2/3;
+      grid-row: 2/4;
+      position: relative;
+      margin-left: 24px
+    }
+
+    .comm-photos .p {
+      position: absolute;
+      overflow: hidden;
+      background: #000;
+      box-shadow: 0 30px 60px -20px rgba(0, 0, 0, .6)
+    }
+
+    .comm-photos .p img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: grayscale(1) contrast(1.1) brightness(.85)
+    }
+
+    .comm-photos .p1 {
+      top: 0;
+      left: 8%;
+      width: 82%;
+      height: 56%
+    }
+
+    .comm-photos .p2 {
+      bottom: 0;
+      right: 0;
+      width: 58%;
+      height: 42%;
+      z-index: 2;
+      box-shadow: 0 40px 80px -20px rgba(0, 0, 0, .7)
+    }
+
+    .comm-photos .p3 {
+      bottom: 14%;
+      left: 0;
+      width: 36%;
+      height: 32%;
+      z-index: 3;
+      box-shadow: 0 30px 60px -20px rgba(0, 0, 0, .6)
+    }
+
+    .comm-photos .p .cap {
+      position: absolute;
+      bottom: 10px;
+      left: 12px;
+      font-family: var(--mono);
+      font-size: 8px;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, .75);
+      text-shadow: 0 1px 4px rgba(0, 0, 0, .7)
+    }
+
+    .comm-photos .p::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, transparent 60%, rgba(0, 0, 0, .5) 100%)
+    }
+
+    /* ==========================================================
+   SLIDE 8 — DOCUMENTATION
+   ========================================================== */
+    .slide-doc {
+      background: var(--ink);
+      color: var(--paper)
+    }
+
+    .doc-grid {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: auto 1fr;
+      padding: 48px 64px 44px;
+      gap: 32px
+    }
+
+    .doc-head {
+      grid-column: 1/-1;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding-bottom: 22px;
+      border-bottom: 1px solid var(--line-l)
+    }
+
+    .doc-head h2 {
+      font-family: var(--serif);
+      font-weight: 400;
+      font-size: clamp(40px, 4.5vw, 64px);
+      line-height: .95;
+      letter-spacing: -0.02em;
+      max-width: 700px;
+      color: var(--paper)
+    }
+
+    .doc-head h2 em {
+      font-style: italic;
+      color: rgba(255, 255, 255, .6)
+    }
+
+    .doc-head .badge {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: .22em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, .4);
+      white-space: nowrap
+    }
+
+    .doc-body {
+      grid-column: 1/2;
+      align-self: start;
+      padding-top: 12px
+    }
+
+    .doc-cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 20px
+    }
+
+    .doc-cards .card {
+      background: rgba(255, 255, 255, .03);
+      border: 1px solid var(--line-l);
+      padding: 16px 18px
+    }
+
+    .doc-cards .card h4 {
+      font-family: var(--mono);
+      font-size: 9px;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, .4);
+      margin-bottom: 8px
+    }
+
+    .doc-cards .card p {
+      font-size: 12px;
+      line-height: 1.55;
+      color: rgba(255, 255, 255, .7)
+    }
+
+    .adr-card {
+      background: rgba(255, 255, 255, .05);
+      border: 1px solid var(--line-l2);
+      padding: 20px
+    }
+
+    .adr-card h4 {
+      font-family: var(--mono);
+      font-size: 9px;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, .4);
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--line-l)
+    }
+
+    .adr-card .parts {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px
+    }
+
+    .adr-card .part h3 {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--paper);
+      margin-bottom: 4px
+    }
+
+    .adr-card .part p {
+      font-size: 11px;
+      line-height: 1.5;
+      color: rgba(255, 255, 255, .55)
+    }
+
+    .doc-photos {
+      grid-column: 2/3;
+      align-self: stretch;
+      position: relative;
+      padding-top: 12px
+    }
+
+    .doc-photos .p {
+      position: absolute;
+      overflow: hidden;
+      background: #000;
+      box-shadow: 0 30px 60px -20px rgba(0, 0, 0, .6)
+    }
+
+    .doc-photos .p img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: grayscale(1) contrast(1.05) brightness(.85)
+    }
+
+    .doc-photos .p1 {
+      top: 0;
+      left: 0;
+      width: 58%;
+      height: 48%
+    }
+
+    .doc-photos .p2 {
+      top: 20%;
+      right: 0;
+      width: 54%;
+      height: 58%;
+      z-index: 2;
+      box-shadow: 0 40px 80px -20px rgba(0, 0, 0, .7)
+    }
+
+    .doc-photos .p3 {
+      bottom: 0;
+      left: 6%;
+      width: 48%;
+      height: 44%;
+      z-index: 3
+    }
+
+    .doc-photos .p .cap {
+      position: absolute;
+      bottom: 10px;
+      left: 12px;
+      font-family: var(--mono);
+      font-size: 8px;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, .8);
+      text-shadow: 0 1px 4px rgba(0, 0, 0, .7)
+    }
+
+    .doc-photos .p::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, transparent 60%, rgba(0, 0, 0, .5) 100%)
+    }
+
+    /* ==========================================================
+   SLIDE 9 — SECTION 03
+   ========================================================== */
+    .slide-sec3 {
+      background: var(--ink)
+    }
+
+    .slide-sec3 .giant {
+      position: absolute;
+      left: -6%;
+      bottom: -8%;
+      font-family: var(--serif);
+      font-size: 46vw;
+      line-height: .78;
+      color: transparent;
+      -webkit-text-stroke: 1.5px rgba(255, 255, 255, .13);
+      letter-spacing: -0.06em;
+      pointer-events: none
+    }
+
+    .sec3-content {
+      position: relative;
+      z-index: 5;
+      height: 100%;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      padding: 48px 64px 44px
+    }
+
+    .sec3-head {
+      display: flex;
+      justify-content: space-between;
+      padding-bottom: 22px;
+      border-bottom: 1px solid var(--line-l)
+    }
+
+    .sec3-main {
+      align-self: end;
+      max-width: 900px;
+      margin-bottom: 40px
+    }
+
+    .sec3-main h2 {
+      font-family: var(--serif);
+      font-weight: 400;
+      font-size: clamp(56px, 7vw, 110px);
+      line-height: .9;
+      letter-spacing: -0.03em;
+      margin-bottom: 24px
+    }
+
+    .sec3-main h2 em {
+      font-style: italic;
+      color: rgba(255, 255, 255, .6)
+    }
+
+    .sec3-items {
+      display: flex;
+      gap: 24px;
+      padding-top: 24px;
+      border-top: 1px solid var(--line-l)
+    }
+
+    .sec3-items .item {
+      flex: 1;
+      max-width: 340px
+    }
+
+    .sec3-items .num {
+      display: block;
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: .16em;
+      color: rgba(255, 255, 255, .35);
+      margin-bottom: 8px
+    }
+
+    .sec3-items .item strong {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--paper);
+      margin-bottom: 4px
+    }
+
+    .sec3-items .item span {
+      font-size: 12px;
+      color: rgba(255, 255, 255, .5);
+      line-height: 1.5
+    }
+
+    .sec3-photo {
+      position: absolute;
+      right: 64px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 320px;
+      height: 400px;
+      overflow: hidden;
+      z-index: 3;
+      box-shadow: 0 40px 80px -20px rgba(0, 0, 0, .7)
+    }
+
+    .sec3-photo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: grayscale(1) contrast(1.15) brightness(.6)
+    }
+
+    .sec3-photo::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(8, 8, 10, 0) 30%, rgba(8, 8, 10, .6) 100%)
+    }
+
+    /* ==========================================================
+   SLIDE 10 — COST
+   ========================================================== */
+    .slide-cost {
+      background: var(--ink);
+      color: var(--paper)
+    }
+
+    .cost-bg {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      opacity: .22
+    }
+
+    .cost-bg img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: grayscale(1) contrast(1.3) brightness(.4)
+    }
+
+    .cost-bg::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(115deg, var(--ink) 0%, rgba(8, 8, 10, .6) 50%, rgba(8, 8, 10, .3) 100%)
+    }
+
+    .cost-grid {
+      position: relative;
+      z-index: 5;
+      height: 100%;
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      grid-template-rows: auto 1fr auto;
+      padding: 44px 56px 40px;
+      gap: 0 40px
+    }
+
+    .cost-head {
+      grid-column: 1/-1;
+      display: flex;
+      justify-content: space-between;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--line-l);
+      margin-bottom: 24px
+    }
+
+    .cost-head h2 {
+      font-family: var(--serif);
+      font-weight: 400;
+      font-size: clamp(36px, 4vw, 56px);
+      line-height: .95;
+      letter-spacing: -0.02em
+    }
+
+    .cost-head h2 em {
+      font-style: italic;
+      color: rgba(255, 255, 255, .65)
+    }
+
+    .cost-head .badge {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: .22em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, .4);
+      text-align: right;
+      line-height: 1.5
+    }
+
+    .cost-chart {
+      grid-column: 1/2;
+      grid-row: 2/3;
+      align-self: center;
+      position: relative;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding-bottom: 12px
+    }
+
+    .cost-bars {
+      display: flex;
+      align-items: flex-end;
+      height: 100%;
+      gap: 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, .2);
+      padding-bottom: 10px;
+      padding-left: 10px
+    }
+
+    .cost-bar-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      height: 100%;
+      position: relative
+    }
+
+    .cost-bar-wrap .mult {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, .5);
+      margin-bottom: 8px;
+      letter-spacing: .05em
+    }
+
+    .cost-bar-wrap.peak .mult {
+      color: var(--paper);
+      font-size: 16px
+    }
+
+    .cost-bar {
+      width: 68%;
+      background: linear-gradient(180deg, rgba(255, 255, 255, .4), rgba(255, 255, 255, .08));
+      transform-origin: bottom;
+      animation: barGrow 1.1s var(--ease) both;
+      animation-delay: calc(var(--i, 0)*.15s + .4s)
+    }
+
+    .cost-bar-wrap.peak .cost-bar {
+      background: linear-gradient(180deg, var(--paper), rgba(247, 245, 240, .4))
+    }
+
+    @keyframes barGrow {
+      from {
+        transform: scaleY(0);
+        opacity: 0
+      }
+
+      to {
+        transform: scaleY(1);
+        opacity: 1
+      }
+    }
+
+    .cost-labels {
+      display: flex;
+      padding: 12px 10px 0;
+      gap: 14px
+    }
+
+    .cost-labels span {
+      flex: 1;
+      text-align: center;
+      font-family: var(--mono);
+      font-size: 9px;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, .4)
+    }
+
+    .cost-side {
+      grid-column: 2/3;
+      grid-row: 2/4;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 16px
+    }
+
+    .cost-cards {
+      display: flex;
+      flex-direction: column;
+      gap: 14px
+    }
+
+    .cost-cards .card {
+      padding: 16px 20px;
+      border-left: 2px solid rgba(255, 255, 255, .2);
+      background: rgba(255, 255, 255, .03)
+    }
+
+    .cost-cards .card.good {
+      border-color: var(--paper)
+    }
+
+    .cost-cards .card h4 {
+      font-family: var(--mono);
+      font-size: 9px;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, .4);
+      margin-bottom: 8px
+    }
+
+    .cost-cards .card blockquote {
+      font-size: 13px;
+      line-height: 1.55;
+      font-style: italic;
+      color: rgba(255, 255, 255, .75);
+      margin-bottom: 6px
+    }
+
+    .cost-cards .card.good blockquote {
+      color: var(--paper)
+    }
+
+    .cost-cards .card .verdict {
+      font-size: 11px;
+      color: rgba(255, 255, 255, .4);
+      line-height: 1.5
+    }
+
+    /* ==========================================================
+   SLIDE 11 — UBIQUITOUS LANGUAGE
+   ========================================================== */
+    .slide-ubi {
+      background: var(--ink);
+      color: var(--paper)
+    }
+
+    .ubi-grid {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      grid-template-columns: 1.1fr 1fr;
+      grid-template-rows: auto 1fr;
+      padding: 48px 64px 44px;
+      gap: 32px
+    }
+
+    .ubi-head {
+      grid-column: 1/-1;
+      display: flex;
+      justify-content: space-between;
+      padding-bottom: 22px;
+      border-bottom: 1px solid var(--line-l)
+    }
+
+    .ubi-head h2 {
+      font-family: var(--serif);
+      font-weight: 400;
+      font-size: clamp(40px, 4.5vw, 64px);
+      line-height: .95;
+      letter-spacing: -0.02em;
+      max-width: 700px;
+      color: var(--paper)
+    }
+
+    .ubi-head h2 em {
+      font-style: italic;
+      color: rgba(255, 255, 255, .6)
+    }
+
+    .ubi-head .badge {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: .22em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, .4);
+      white-space: nowrap
+    }
+
+    .ubi-body {
+      grid-column: 1/2;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding-top: 12px
+    }
+
+    .diagram {
+      position: relative;
+      height: 280px;
+      margin-bottom: 24px
+    }
+
+    .diagram svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%
+    }
+
+    .diagram svg line {
+      stroke: rgba(255, 255, 255, .25);
+      stroke-width: 1.5;
+      stroke-dasharray: 5 5;
+      animation: dash 3s linear infinite
+    }
+
+    @keyframes dash {
+      to {
+        stroke-dashoffset: -20
+      }
+    }
+
+    .node {
+      position: absolute;
+      background: rgba(255, 255, 255, .05);
+      border: 1px solid var(--line-l2);
+      padding: 12px 16px;
+      min-width: 140px;
+      text-align: center;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, .4), 0 12px 24px -12px rgba(0, 0, 0, .5)
+    }
+
+    .node .t {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--paper);
+      margin-bottom: 2px
+    }
+
+    .node .s {
+      font-family: var(--mono);
+      font-size: 9px;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, .45)
+    }
+
+    .node.top {
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%)
+    }
+
+    .node.left {
+      bottom: 0;
+      left: 0
+    }
+
+    .node.right {
+      bottom: 0;
+      right: 0
+    }
+
+    .center-pill {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      padding: 9px 18px;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      border-radius: 100px;
+      z-index: 3
+    }
+
+    .ubi-compare {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px
+    }
+
+    .ubi-compare .cell {
+      padding: 16px 18px;
+      border: 1px solid var(--line-l);
+      background: rgba(255, 255, 255, .03)
+    }
+
+    .ubi-compare .cell.good {
+      background: rgba(255, 255, 255, .06);
+      border-color: var(--line-l2)
+    }
+
+    .ubi-compare .cell h4 {
+      font-family: var(--mono);
+      font-size: 9px;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, .45);
+      margin-bottom: 8px
+    }
+
+    .ubi-compare .cell p {
+      font-size: 12px;
+      line-height: 1.6;
+      color: rgba(255, 255, 255, .7)
+    }
+
+    .ubi-compare .cell code {
+      font-family: var(--mono);
+      font-size: 11px;
+      background: rgba(255, 255, 255, .1);
+      padding: 1px 5px;
+      border-radius: 2px;
+      color: var(--paper)
+    }
+
+    .ubi-photos {
+      grid-column: 2/3;
+      position: relative;
+      padding-top: 12px
+    }
+
+    .ubi-photos .p {
+      position: absolute;
+      overflow: hidden;
+      background: #000;
+      box-shadow: 0 30px 60px -20px rgba(0, 0, 0, .6)
+    }
+
+    .ubi-photos .p img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: grayscale(1) contrast(1.1) brightness(.85)
+    }
+
+    .ubi-photos .p1 {
+      top: 0;
+      right: 0;
+      width: 72%;
+      height: 52%
+    }
+
+    .ubi-photos .p2 {
+      bottom: 0;
+      left: 0;
+      width: 60%;
+      height: 52%;
+      z-index: 2;
+      box-shadow: 0 40px 80px -20px rgba(0, 0, 0, .7)
+    }
+
+    .ubi-photos .p .cap {
+      position: absolute;
+      bottom: 10px;
+      left: 12px;
+      font-family: var(--mono);
+      font-size: 8px;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, .8);
+      text-shadow: 0 1px 4px rgba(0, 0, 0, .7)
+    }
+
+    .ubi-photos .p::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, transparent 60%, rgba(0, 0, 0, .5) 100%)
+    }
+
+    /* ==========================================================
+   SLIDE 12 — SECTION 04
+   ========================================================== */
+    .slide-sec4 {
+      background: var(--ink)
+    }
+
+    .slide-sec4 .giant {
+      position: absolute;
+      right: 8%;
+      top: 50%;
+      transform: translateY(-50%);
+      font-family: var(--serif);
+      font-size: 42vw;
+      line-height: .78;
+      color: transparent;
+      -webkit-text-stroke: 1.5px rgba(255, 255, 255, .14);
+      letter-spacing: -0.06em;
+      pointer-events: none
+    }
+
+    .sec4-content {
+      position: relative;
+      z-index: 5;
+      height: 100%;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      padding: 48px 64px 44px
+    }
+
+    .sec4-head {
+      display: flex;
+      justify-content: space-between;
+      padding-bottom: 22px;
+      border-bottom: 1px solid var(--line-l)
+    }
+
+    .sec4-main {
+      align-self: center;
+      max-width: 800px
+    }
+
+    .sec4-main h2 {
+      font-family: var(--serif);
+      font-weight: 400;
+      font-size: clamp(60px, 8vw, 130px);
+      line-height: .88;
+      letter-spacing: -0.03em;
+      margin-bottom: 24px
+    }
+
+    .sec4-main h2 em {
+      font-style: italic;
+      color: rgba(255, 255, 255, .62)
+    }
+
+    .sec4-items {
+      display: flex;
+      gap: 32px;
+      padding-top: 24px;
+      border-top: 1px solid var(--line-l);
+      max-width: 700px
+    }
+
+    .sec4-items .item {
+      flex: 1
+    }
+
+    .sec4-items .num {
+      display: block;
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: .16em;
+      color: rgba(255, 255, 255, .35);
+      margin-bottom: 8px
+    }
+
+    .sec4-items .item strong {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 3px
+    }
+
+    .sec4-items .item span {
+      font-size: 12px;
+      color: rgba(255, 255, 255, .5);
+      line-height: 1.5
+    }
+
+    .sec4-teaser {
+      position: absolute;
+      left: 0;
+      bottom: -80px;
+      width: 44%;
+      height: 70%;
+      overflow: hidden;
+      z-index: 3;
+      opacity: .55;
+      transform: rotate(-3deg);
+      box-shadow: 30px -30px 80px rgba(0, 0, 0, .7)
+    }
+
+    .sec4-teaser img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: grayscale(1) contrast(1.2) brightness(.55)
+    }
+
+    /* ==========================================================
+   SLIDE 13 — AGILE
+   ========================================================== */
+    .slide-agile {
+      background: var(--ink)
+    }
+
+    .agile-bg {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      opacity: .25
+    }
+
+    .agile-bg img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: grayscale(1) contrast(1.2) brightness(.5)
+    }
+
+    .agile-bg::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, rgba(8, 8, 10, .95) 0%, rgba(8, 8, 10, .6) 60%, rgba(8, 8, 10, .4) 100%)
+    }
+
+    .agile-grid {
+      position: relative;
+      z-index: 5;
+      height: 100%;
+      display: grid;
+      grid-template-columns: 1.1fr 1fr;
+      grid-template-rows: auto 1fr auto;
+      padding: 44px 56px 40px;
+      gap: 0 40px
+    }
+
+    .agile-head {
+      grid-column: 1/-1;
+      display: flex;
+      justify-content: space-between;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--line-l);
+      margin-bottom: 24px
+    }
+
+    .agile-head h2 {
+      font-family: var(--serif);
+      font-weight: 400;
+      font-size: clamp(36px, 4vw, 56px);
+      line-height: .95;
+      letter-spacing: -0.02em
+    }
+
+    .agile-head h2 em {
+      font-style: italic;
+      color: rgba(255, 255, 255, .65)
+    }
+
+    .agile-body {
+      grid-column: 1/2;
+      align-self: center;
+      padding-bottom: 24px
+    }
+
+    .agile-body .lede {
+      color: rgba(255, 255, 255, .65);
+      margin-bottom: 24px;
+      max-width: 520px
+    }
+
+    .agile-compare {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px
+    }
+
+    .agile-compare .card {
+      padding: 16px 18px;
+      border-left: 2px solid rgba(255, 255, 255, .2);
+      background: rgba(255, 255, 255, .03)
+    }
+
+    .agile-compare .card.good {
+      border-color: var(--paper)
+    }
+
+    .agile-compare .card h4 {
+      font-family: var(--mono);
+      font-size: 9px;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, .4);
+      margin-bottom: 10px
+    }
+
+    .agile-compare .card blockquote {
+      font-size: 12px;
+      line-height: 1.6;
+      font-style: italic;
+      color: rgba(255, 255, 255, .8);
+      margin-bottom: 6px
+    }
+
+    .agile-compare .card.good blockquote {
+      color: var(--paper)
+    }
+
+    .agile-compare .card code {
+      font-family: var(--mono);
+      font-size: 11px;
+      background: rgba(255, 255, 255, .1);
+      padding: 1px 5px;
+      border-radius: 2px;
+      color: #a3e87a
+    }
+
+    .agile-compare .card .verdict {
+      font-size: 10px;
+      color: rgba(255, 255, 255, .4)
+    }
+
+    .agile-pr {
+      grid-column: 2/3;
+      grid-row: 2/4;
+      align-self: center;
+      background: rgba(255, 255, 255, .03);
+      border: 1px solid rgba(255, 255, 255, .1);
+      padding: 20px 22px;
+      backdrop-filter: blur(20px);
+      box-shadow: 0 40px 80px -30px rgba(0, 0, 0, .7);
+      position: relative
+    }
+
+    .agile-pr::before {
+      content: 'PR';
+      position: absolute;
+      top: -1px;
+      left: -1px;
+      padding: 4px 10px;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: .2em
+    }
+
+    .agile-pr h4 {
+      font-family: var(--mono);
+      font-size: 9px;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, .4);
+      margin-bottom: 16px;
+      padding-top: 10px
+    }
+
+    .agile-pr .field {
+      padding: 10px 0;
+      border-top: 1px solid rgba(255, 255, 255, .08);
+      display: grid;
+      grid-template-columns: 44px 1fr;
+      gap: 12px
+    }
+
+    .agile-pr .field:first-of-type {
+      border-top: none;
+      padding-top: 0
+    }
+
+    .agile-pr .field .k {
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: .1em;
+      color: rgba(255, 255, 255, .5)
+    }
+
+    .agile-pr .field .v {
+      font-size: 12px;
+      line-height: 1.55;
+      color: rgba(255, 255, 255, .8)
+    }
+
+    /* ==========================================================
+   SLIDE 14 — SMART GLASSES
+   ========================================================== */
+    .slide-glass {
+      background: #050507;
+      color: var(--paper)
+    }
+
+    .glass-vignette {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at 65% 45%, rgba(255, 255, 255, .04) 0%, transparent 55%)
+    }
+
+    .glass-grid {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      grid-template-columns: 1fr 1.2fr;
+      grid-template-rows: auto 1fr auto;
+      padding: 44px 56px 40px;
+      gap: 0 40px;
+      z-index: 5
+    }
+
+    .glass-head {
+      grid-column: 1/-1;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--line-l);
+      margin-bottom: 24px
+    }
+
+    .glass-head h2 {
+      font-family: var(--serif);
+      font-weight: 400;
+      font-size: clamp(38px, 4.2vw, 60px);
+      line-height: .95;
+      letter-spacing: -0.02em;
+      max-width: 700px
+    }
+
+    .glass-head h2 em {
+      font-style: italic;
+      color: rgba(255, 255, 255, .65)
+    }
+
+    .glass-head .badge {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: .22em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, .4);
+      white-space: nowrap;
+      padding: 6px 12px;
+      border: 1px solid var(--line-l);
+      border-radius: 100px
+    }
+
+    .glass-body {
+      grid-column: 1/2;
+      align-self: center;
+      padding-right: 12px
+    }
+
+    .glass-body .lede {
+      color: rgba(255, 255, 255, .65);
+      max-width: 480px;
+      margin-bottom: 24px;
+      font-size: 15px
+    }
+
+    .glass-specs {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      border-top: 1px solid var(--line-l);
+      margin-bottom: 24px
+    }
+
+    .glass-specs .spec {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      padding: 11px 0;
+      border-bottom: 1px solid var(--line-l);
+      align-items: baseline
+    }
+
+    .glass-specs .spec .k {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, .45)
+    }
+
+    .glass-specs .spec .v {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--paper)
+    }
+
+    .glass-prompt {
+      background: rgba(255, 255, 255, .03);
+      border: 1px solid var(--line-l);
+      padding: 14px 16px
+    }
+
+    .glass-prompt .label {
+      font-family: var(--mono);
+      font-size: 9px;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, .4);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px
+    }
+
+    .glass-prompt .label::before {
+      content: '›';
+      color: var(--paper);
+      font-size: 14px
+    }
+
+    .glass-prompt .text {
+      font-family: var(--mono);
+      font-size: 11px;
+      line-height: 1.75;
+      color: rgba(255, 255, 255, .8)
+    }
+
+    .glass-prompt .text .hl {
+      color: #a3e87a
+    }
+
+    .glass-prompt .text .dim {
+      color: rgba(255, 255, 255, .35)
+    }
+
+    .glass-product {
+      grid-column: 2/3;
+      grid-row: 2/4;
+      position: relative
+    }
+
+    .glass-hero {
+      position: absolute;
+      top: 0;
+      right: -40px;
+      width: 92%;
+      height: 70%;
+      overflow: hidden;
+      background: #0a0a0c;
+      box-shadow: 0 60px 120px -30px rgba(0, 0, 0, .9)
+    }
+
+    .glass-hero img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: grayscale(1) contrast(1.15) brightness(.95);
+      transform: scale(1.05);
+      transition: transform 10s ease-out
+    }
+
+    .slide.active .glass-hero img {
+      transform: scale(1)
+    }
+
+    .gplate {
+      position: absolute;
+      overflow: hidden;
+      background: #0a0a0c;
+      box-shadow: 0 30px 60px -20px rgba(0, 0, 0, .8);
+      border: 1px solid rgba(255, 255, 255, .08)
+    }
+
+    .gplate img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: grayscale(1) contrast(1.15) brightness(.9)
+    }
+
+    .gplate .tag {
+      position: absolute;
+      bottom: 8px;
+      left: 10px;
+      z-index: 2;
+      font-family: var(--mono);
+      font-size: 8px;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, .9);
+      padding: 2px 6px;
+      background: rgba(0, 0, 0, .5);
+      backdrop-filter: blur(4px)
+    }
+
+    .gplate-detail {
+      bottom: 0;
+      left: 0;
+      width: 44%;
+      height: 44%;
+      z-index: 3;
+      transform: rotate(-2deg)
+    }
+
+    .gplate-closeup {
+      top: 55%;
+      right: 6%;
+      width: 36%;
+      height: 32%;
+      z-index: 4;
+      transform: rotate(3deg)
+    }
+
+    .gplate-component {
+      bottom: -8%;
+      right: -20px;
+      width: 34%;
+      height: 38%;
+      z-index: 2;
+      transform: rotate(-1deg);
+      opacity: .85
+    }
+
+    .callout {
+      position: absolute;
+      z-index: 6;
+      font-family: var(--mono);
+      font-size: 9px;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, .9);
+      padding: 5px 10px;
+      background: rgba(0, 0, 0, .7);
+      border: 1px solid rgba(255, 255, 255, .3);
+      backdrop-filter: blur(6px);
+      border-radius: 2px;
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 6px
+    }
+
+    .callout::before {
+      content: '';
+      width: 4px;
+      height: 4px;
+      background: #a3e87a;
+      border-radius: 50%;
+      box-shadow: 0 0 6px #a3e87a
+    }
+
+    .callout.c1 {
+      top: 16%;
+      left: 12%
+    }
+
+    .callout.c2 {
+      top: 38%;
+      right: 4%
+    }
+
+    .callout.c3 {
+      bottom: 52%;
+      left: 6%
+    }
+
+    .callout.c4 {
+      bottom: 18%;
+      right: 8%
+    }
+
+    /* ==========================================================
+   SLIDE 15 — CASE STUDY
+   ========================================================== */
+    .slide-case {
+      background: var(--ink)
+    }
+
+    .case-bg {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      opacity: .15
+    }
+
+    .case-bg img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: grayscale(1) contrast(1.3) brightness(.4)
+    }
+
+    .case-grid {
+      position: relative;
+      z-index: 5;
+      height: 100%;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      padding: 44px 56px 40px
+    }
+
+    .case-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--line-l);
+      margin-bottom: 28px
+    }
+
+    .case-head h2 {
+      font-family: var(--serif);
+      font-weight: 400;
+      font-size: clamp(38px, 4.2vw, 60px);
+      line-height: .95;
+      letter-spacing: -0.02em;
+      max-width: 800px
+    }
+
+    .case-head h2 em {
+      font-style: italic;
+      color: rgba(255, 255, 255, .65)
+    }
+
+    .case-head .badge {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: .22em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, .4);
+      white-space: nowrap
+    }
+
+    .case-timelines {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      align-items: start;
+      margin-bottom: 24px
+    }
+
+    .timeline {
+      padding: 20px 22px;
+      background: rgba(255, 255, 255, .03);
+      border: 1px solid rgba(255, 255, 255, .1);
+      position: relative
+    }
+
+    .timeline.good {
+      background: rgba(255, 255, 255, .05);
+      border-color: rgba(255, 255, 255, .25)
+    }
+
+    .timeline h3 {
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, .5);
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, .08)
+    }
+
+    .timeline.good h3 {
+      color: var(--paper)
+    }
+
+    .timeline .row {
+      display: grid;
+      grid-template-columns: 44px 1fr;
+      gap: 12px;
+      padding: 8px 0;
+      font-size: 12px;
+      line-height: 1.55;
+      color: rgba(255, 255, 255, .75);
+      border-bottom: 1px solid rgba(255, 255, 255, .05)
+    }
+
+    .timeline .row:last-child {
+      border-bottom: none
+    }
+
+    .timeline .row .day {
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: .1em;
+      color: rgba(255, 255, 255, .4);
+      padding-top: 2px
+    }
+
+    .timeline.good .row {
+      color: var(--paper)
+    }
+
+    .case-impact {
+      grid-column: 1/-1;
+      padding: 16px 22px;
+      background: rgba(255, 255, 255, .04);
+      border-left: 2px solid var(--paper);
+      display: flex;
+      align-items: center;
+      gap: 20px
+    }
+
+    .case-impact .num {
+      font-family: var(--serif);
+      font-size: 44px;
+      line-height: 1;
+      color: var(--paper);
+      flex-shrink: 0
+    }
+
+    .case-impact .txt {
+      font-size: 13px;
+      line-height: 1.6;
+      color: rgba(255, 255, 255, .75)
+    }
+
+    .case-impact .txt strong {
+      color: var(--paper);
+      font-weight: 600
+    }
+
+    /* ==========================================================
+   SLIDE 16 — CONCLUSION
+   ========================================================== */
+    .slide-end {
+      background: var(--ink);
+      color: var(--paper)
+    }
+
+    .end-bg {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      opacity: .15
+    }
+
+    .end-bg img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: grayscale(1) contrast(1.3) brightness(.4)
+    }
+
+    .end-grid {
+      position: relative;
+      z-index: 5;
+      height: 100%;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      padding: 48px 64px 44px
+    }
+
+    .end-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding-bottom: 22px;
+      border-bottom: 1px solid var(--line-l)
+    }
+
+    .end-head .eyebrow {
+      color: rgba(255, 255, 255, .5)
+    }
+
+    .end-head .badge {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: .22em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, .35)
+    }
+
+    .end-main {
+      align-self: center;
+      max-width: 1100px
+    }
+
+    .end-quote {
+      font-family: var(--serif);
+      font-weight: 400;
+      font-style: italic;
+      font-size: clamp(44px, 5.5vw, 86px);
+      line-height: 1.02;
+      letter-spacing: -0.02em;
+      color: var(--paper)
+    }
+
+    .end-quote .accent {
+      font-style: normal;
+      color: rgba(255, 255, 255, .4)
+    }
+
+    .end-by {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: .24em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, .45);
+      margin-top: 24px
+    }
+
+    .end-foot {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 32px;
+      padding-top: 24px;
+      border-top: 1px solid var(--line-l)
+    }
+
+    .end-foot .refs h4 {
+      font-family: var(--mono);
+      font-size: 9px;
+      letter-spacing: .22em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, .4);
+      margin-bottom: 10px
+    }
+
+    .end-foot .refs .list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px 24px
+    }
+
+    .end-foot .refs .ref {
+      display: grid;
+      grid-template-columns: 22px 1fr;
+      gap: 8px;
+      font-size: 10.5px;
+      line-height: 1.5;
+      color: rgba(255, 255, 255, .55);
+      padding: 4px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, .05)
+    }
+
+    .end-foot .refs .ref .n {
+      font-family: var(--mono);
+      font-size: 9px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, .35)
+    }
+
+    .end-foot .refs .ref em {
+      color: var(--paper);
+      font-style: italic
+    }
+
+    .end-foot .caps {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      gap: 10px;
+      text-align: right
+    }
+
+    .end-foot .caps .cap {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, .4)
+    }
+
+    .end-foot .caps .cap strong {
+      color: var(--paper);
+      font-weight: 600
+    }
+
+    @media(max-width:1200px) {
+
+      .hero-content,
+      .sec-content,
+      .human-grid,
+      .req-grid,
+      .sec2-content,
+      .clean-grid,
+      .comm-grid,
+      .doc-grid,
+      .sec3-content,
+      .cost-grid,
+      .ubi-grid,
+      .sec4-content,
+      .agile-grid,
+      .glass-grid,
+      .case-grid,
+      .end-grid {
+        padding: 32px 40px 28px
+      }
+
+      .hero-float {
+        right: 40px;
+        width: 180px
+      }
+
+      .hero-float img {
+        height: 150px
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="deck-shell">
+    <div class="deck" id="deck">
+      <div class="rail">
+        <div class="rail-fill" id="railFill"></div>
+      </div>
+      <div class="slide-id" id="slideId"><span class="n">01</span><span>/ 16</span></div>
+
+      <!-- 1 · HERO -->
+      <section class="slide slide-hero active" data-index="0">
+        <div class="hero-bg"><img
+            src="https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=1800&q=85&auto=format&fit=crop" alt="">
+        </div>
+        <div class="hero-content">
+          <div class="hero-meta r" style="--i:0"><span>MSc Seminar</span><span class="dot"></span><span>Software
+              Engineering · 2025</span></div>
+          <div class="hero-main">
+            <h1 class="hero-title r-fast" style="--i:1">The Power<br>of <em>Words</em></h1>
+            <p class="hero-sub r-fast" style="--i:2">Language, communication, and software quality — why the words we
+              choose shape the systems we build.</p>
+          </div>
+          <div class="hero-foot r" style="--i:3">
+            <div class="hero-author"><strong>Mohammed Elhafyani,ElMehdi bengumra</strong><span>Master's Seminar ·
+                Computer Science</span></div>
+            <div class="hero-tags"><span>Requirements</span><span>Clean
+                Code</span><span>Architecture</span><span>AI</span></div>
+          </div>
+        </div>
+        <div class="hero-float scale-in" style="--i:4">
+          <img src="https://images.unsplash.com/photo-1622979135225-d2ba269cf1ac?w=600&q=80&auto=format&fit=crop"
+            alt="">
+          <span>Fig. 0 — Interface</span>
+        </div>
+        <div class="notes" hidden>
+          <div class="n-head"><span class="n-label">Opening</span><span class="n-time">20s</span></div>
+          <p class="n-text">Good morning. Over the next fifteen minutes I want to answer one question: <em>does the
+              quality of the words we use determine the quality of the software we build?</em> I will argue that it does
+            — and that language is an engineering material, not a soft skill.</p>
+          <div class="n-head"><span class="n-label">Framing</span><span class="n-time">30s</span></div>
+          <p class="n-text">We habitually divide software engineering into technical and non-technical work: algorithms
+            and architecture on one side, communication on the other. This framing is misleading. Every architectural
+            decision begins as a sentence. Every variable name is a message. Every requirement is a translation.</p>
+          <div class="n-head"><span class="n-label">Roadmap</span><span class="n-time">15s</span></div>
+          <p class="n-text">The talk has four sections: <strong>Foundations</strong>; <strong>The Language of
+              Code</strong>; <strong>Risk & Architecture</strong>; <strong>Human & Machine</strong>.</p>
+          <div class="n-head"><span class="n-label">Transition</span><span class="n-time">5s</span></div>
+          <p class="n-text">Let's start with the human foundation.</p>
+          <div class="n-q"><strong>Anticipated question</strong>If asked why a software engineer should study
+            linguistics or writing: the answer is that software is a <em>social artifact</em> mediated by text — source
+            code, tickets, documentation, error messages, prompts. Writing is the primary engineering interface.</div>
+        </div>
+      </section>
+
+      <!-- 2 · SECTION 01 -->
+      <section class="slide slide-sec" data-index="1">
+        <div class="giant">01</div>
+        <div class="sec-content">
+          <div class="sec-head r-fast" style="--i:0">
+            <div class="left">Section 01 / 04</div>
+            <div class="right">Foundations</div>
+          </div>
+          <div class="sec-main">
+            <h2 class="r" style="--i:1">Founda<em>tions</em></h2>
+            <div class="sec-items r" style="--i:2">
+              <div class="item"><span class="num">1.1</span>
+                <div><strong>Software is a human activity</strong><span>Built by people, for people.</span></div>
+              </div>
+              <div class="item"><span class="num">1.2</span>
+                <div><strong>Requirements engineering</strong><span>Turning words into specifications.</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="sec-photo scale-in" style="--i:3"><img
+            src="https://images.unsplash.com/photo-1600880292203-757bb62b4baf?w=800&q=80&auto=format&fit=crop" alt="">
+        </div>
+        <div class="notes" hidden>
+          <div class="n-head"><span class="n-label">Section opener</span><span class="n-time">15s</span></div>
+          <p class="n-text">Section one establishes the human foundation of software engineering. Before any code there
+            is a conversation; before any architecture there is a shared understanding. Two sub-sections: the human
+            nature of the discipline, and requirements — where words are formally translated into specifications.</p>
+        </div>
+      </section>
+
+      <!-- 3 · HUMAN ACTIVITY -->
+      <section class="slide slide-human" data-index="2">
+        <div class="human-grid">
+          <div class="human-head r-fast" style="--i:0">
+            <div class="eyebrow">Section 01 · 1.1</div>
+            <div class="badge">Brooks · 1975</div>
+          </div>
+          <div class="human-body">
+            <h2 class="r-fast" style="--i:1">Software is a<br><em>human</em> activity</h2>
+            <p class="lede r-fast" style="--i:2">Every artifact begins as a conversation. Every line of code is read by
+              another human. Communication failures become technical failures.</p>
+            <ul class="human-list r" style="--i:3">
+              <li>
+                <div><strong>Built by people.</strong> Software is designed, discussed, reviewed, and maintained by
+                  teams. The quality of the conversation shapes the quality of the artifact.</div>
+              </li>
+              <li>
+                <div><strong>For people.</strong> Every variable name, error message, and comment is a message to
+                  another person. Code is written once and read many times.</div>
+              </li>
+              <li>
+                <div><strong>Ambiguity becomes debt.</strong> When communication breaks down, technical debt accumulates
+                  — silently and expensively.</div>
+              </li>
+            </ul>
+          </div>
+          <div class="human-photos">
+            <div class="p p1 scale-in" style="--i:4"><img
+                src="https://images.unsplash.com/photo-1552664730-d307ca884978?w=900&q=80&auto=format&fit=crop" alt="">
+              <div class="cap">Fig. 1a — Workshop</div>
+            </div>
+            <div class="p p2 scale-in" style="--i:5"><img
+                src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=900&q=80&auto=format&fit=crop"
+                alt="">
+              <div class="cap">Fig. 1b — Team</div>
+            </div>
+            <div class="p p3 scale-in" style="--i:6"><img
+                src="https://images.unsplash.com/photo-1531482615713-2afd69097998?w=800&q=80&auto=format&fit=crop"
+                alt="">
+              <div class="cap">Fig. 1c — Review</div>
+            </div>
+          </div>
+          <div class="human-quote r" style="--i:7">
+            <blockquote>“The hardest single part of building a software system is deciding precisely what to build.”
+            </blockquote>
+            <cite>— Fred Brooks<br>The Mythical Man-Month</cite>
+          </div>
+        </div>
+        <div class="notes" hidden>
+          <div class="n-head"><span class="n-label">Anchor quote</span><span class="n-time">15s</span></div>
+          <p class="n-text">Fred Brooks wrote in 1975 that the hardest part of building software is deciding
+            <em>precisely</em> what to build. Fifty years later, this remains true — and it is a linguistic problem, not
+            a technical one.</p>
+          <div class="n-head"><span class="n-label">Core point</span><span class="n-time">45s</span></div>
+          <p class="n-text">Three consequences follow. First, <strong>software is built by people</strong>: design
+            reviews, architecture discussions, pair programming — all of it is conversation, and the artifact inherits
+            the quality of that conversation. Second, <strong>software is for people</strong>: the compiler reads the
+            code once, but the codebase is read by every maintainer who follows. Third, <strong>communication failures
+              become technical failures</strong>: a misunderstood requirement does not stay in the meeting room — it
+            migrates into the system as a defect.</p>
+          <div class="n-head"><span class="n-label">Terminology</span><span class="n-time">15s</span></div>
+          <p class="n-text">Ward Cunningham coined <em>technical debt</em> as a metaphor. What is less often noted is
+            that its earliest form is <em>communicative</em> debt — deferred clarification, postponed definition,
+            assumptions left unexamined.</p>
+          <div class="n-head"><span class="n-label">Transition</span><span class="n-time">5s</span></div>
+          <p class="n-text">The first and most consequential place this debt forms is in requirements.</p>
+          <div class="n-q"><strong>Anticipated question</strong>If asked whether AI code generation makes human
+            communication less important: the opposite is true. The AI has no context — every guarantee you want must be
+            stated explicitly, which raises the bar for precision in human-written requirements.</div>
+        </div>
+      </section>
+
+      <!-- 4 · REQUIREMENTS -->
+      <section class="slide slide-req" data-index="3">
+        <div class="req-grid">
+          <div class="req-head r-fast" style="--i:0">
+            <div class="eyebrow">Section 01 · 1.2</div>
+            <div class="eyebrow">ISO/IEC/IEEE 29148</div>
+          </div>
+          <div class="req-body">
+            <h2 class="r-fast" style="--i:1">Require<em>ments</em><br>engineering</h2>
+            <p class="lede r-fast" style="--i:2">The bridge between human intent and machine behaviour. Ambiguity here
+              is expensive later.</p>
+            <div class="req-compare r" style="--i:3">
+              <div class="req-col bad">
+                <div class="badge">Ambiguous</div>
+                <blockquote>“The system should be fast and easy to use.”</blockquote>
+                <div class="verdict">Untestable. No measurable criteria.</div>
+              </div>
+              <div class="req-col good">
+                <div class="badge">Precise</div>
+                <blockquote>“When a student submits the login form, the system validates credentials within 500 ms. On
+                  failure, it displays ‘Incorrect email or password.’ and preserves the form data.”</blockquote>
+                <div class="verdict">Measurable. Testable. Verifiable.</div>
+              </div>
+            </div>
+            <div class="req-taxonomy r" style="--i:4">
+              <div class="cell">
+                <h4>Functional</h4>
+                <p>What the system must do.</p>
+              </div>
+              <div class="cell">
+                <h4>Non-functional</h4>
+                <p>Performance, security, usability.</p>
+              </div>
+              <div class="cell">
+                <h4>Acceptance</h4>
+                <p>The precise conditions of “done”.</p>
+              </div>
+            </div>
+          </div>
+          <div class="req-photo scale-in" style="--i:5">
+            <img src="https://images.unsplash.com/photo-1552664730-d307ca884978?w=1200&q=85&auto=format&fit=crop"
+              alt="">
+            <div class="label">Fig. 2 — Workshop</div>
+          </div>
+        </div>
+        <div class="notes" hidden>
+          <div class="n-head"><span class="n-label">Frame</span><span class="n-time">10s</span></div>
+          <p class="n-text">Requirements engineering is where language first becomes formal. The ISO/IEC/IEEE 29148
+            standard specifies that a good requirement must be <em>necessary, unambiguous, complete, singular, feasible,
+              verifiable, and traceable</em>.</p>
+          <div class="n-head"><span class="n-label">Contrast</span><span class="n-time">40s</span></div>
+          <p class="n-text">Compare the two examples. “Fast and easy to use” fails almost every one of the ISO criteria:
+            <em>fast</em> is not measurable; <em>easy</em> is not testable; <em>use</em> is not specific. Any two
+            readers will picture a different system — and the defect that follows is not caused by a bad engineer, but
+            by a bad sentence.</p>
+          <p class="n-text">The second formulation names the <strong>trigger</strong> (form submission), the
+            <strong>behaviour</strong> (validation), the <strong>constraint</strong> (500 ms), the <strong>failure
+              mode</strong> (error message content), and the <strong>post-state</strong> (form data preserved). A
+            developer can implement it. A QA engineer can write a test that passes or fails unambiguously.</p>
+          <div class="n-head"><span class="n-label">Taxonomy</span><span class="n-time">15s</span></div>
+          <p class="n-text">Three categories dominate the discipline: <strong>functional</strong> requirements describe
+            behaviour; <strong>non-functional</strong> requirements describe quality attributes — performance, security,
+            usability, availability; <strong>acceptance criteria</strong> turn a requirement into something a test can
+            adjudicate.</p>
+          <div class="n-head"><span class="n-label">Transition</span><span class="n-time">5s</span></div>
+          <p class="n-text">Section two moves from specifications into the code that implements them.</p>
+          <div class="n-q"><strong>Anticipated question</strong>If asked about agile user stories versus formal
+            requirements: user stories are a <em>conversation placeholder</em>, not a specification. The acceptance
+            criteria attached to a story restore the precision the story itself leaves implicit.</div>
+        </div>
+      </section>
+
+      <!-- 5 · SECTION 02 -->
+      <section class="slide slide-sec2" data-index="4">
+        <div class="giant">02</div>
+        <div class="sec2-content">
+          <div class="sec2-head r-fast" style="--i:0">
+            <div class="eyebrow">Section 02 / 04</div>
+            <div class="eyebrow">The Language of Code</div>
+          </div>
+          <div class="sec2-main">
+            <h2 class="r" style="--i:1">The Language<br>of <em>Code</em></h2>
+            <div class="sec2-items r" style="--i:2">
+              <div class="item"><span class="num">2.1</span>
+                <div><strong>Clean code & meaningful names</strong><span>Names are the smallest unit of
+                    documentation.</span></div>
+              </div>
+              <div class="item"><span class="num">2.2</span>
+                <div><strong>Code as communication</strong><span>Read far more often than written.</span></div>
+              </div>
+              <div class="item"><span class="num">2.3</span>
+                <div><strong>Documentation & ADRs</strong><span>Knowledge that survives its author.</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="sec2-code">
+            <div class="code-mini cm1 scale-in" style="--i:3">
+              <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+              <div><span class="kw">class</span> <span class="typ">Student</span> {</div>
+              <div> <span class="kw">int</span> x = <span class="num-c">20</span>;</div>
+              <div> <span class="kw">int</span> d = <span class="num-c">14</span>;</div>
+              <div> <span class="kw">int</span> tmp = x * d;</div>
+              <div>}</div>
+            </div>
+            <div class="code-mini cm2 scale-in" style="--i:4">
+              <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+              <div><span class="kw">class</span> <span class="typ">Student</span> {</div>
+              <div> <span class="kw">int</span> studentAge = <span class="num-c">20</span>;</div>
+              <div> <span class="kw">int</span> courseDurationDays = <span class="num-c">14</span>;</div>
+              <div> <span class="kw">int</span> totalStudyDays =</div>
+              <div> studentAge * courseDurationDays;</div>
+              <div>}</div>
+            </div>
+          </div>
+        </div>
+        <div class="notes" hidden>
+          <div class="n-head"><span class="n-label">Section opener</span><span class="n-time">15s</span></div>
+          <p class="n-text">Section two moves from requirements into the code itself. Code is not merely an instruction
+            set for a machine — it is the primary medium through which developers communicate with each other across
+            time. We will examine naming, the empirical reading-to-writing ratio, and documentation as the mechanism by
+            which knowledge survives its author.</p>
+        </div>
+      </section>
+
+      <!-- 6 · CLEAN CODE -->
+      <section class="slide slide-clean" data-index="5">
+        <div class="clean-bg"><img
+            src="https://images.unsplash.com/photo-1461749280684-dccba630e2f6?w=1600&q=80&auto=format&fit=crop" alt="">
+        </div>
+        <div class="clean-grid">
+          <div class="clean-head">
+            <div>
+              <div class="eyebrow r-fast" style="--i:0;margin-bottom:12px">Section 02 · 2.1 · Martin · 2008</div>
+              <h2 class="r-fast" style="--i:1">Clean code &<br><em>meaningful</em> names</h2>
+            </div>
+            <div class="right r" style="--i:2">A variable name is<br>the smallest piece<br>of documentation</div>
+          </div>
+          <div class="clean-stage">
+            <div class="code-card bad scale-in" style="--i:3">
+              <div class="tag">Disinformation</div>
+              <div class="chrome">
+                <div class="dots"><span></span><span></span><span></span></div>
+                <div class="name">Student.java</div>
+              </div>
+              <div class="code"><span class="kw">public class</span> <span class="typ">Student</span> {
+                <span class="hl-bad"> <span class="kw">int</span> <span class="bad">x</span> = <span
+                    class="num">20</span>;</span>
+                <span class="hl-bad"> <span class="kw">int</span> <span class="bad">d</span> = <span
+                    class="num">14</span>;</span>
+                <span class="hl-bad"> <span class="kw">int</span> <span class="bad">tmp</span> = <span
+                    class="bad">x</span> * <span class="bad">d</span>;</span>
+                }
+              </div>
+              <div class="caption">What is <span style="color:#e87a7a">x</span>? What is <span
+                  style="color:#e87a7a">tmp</span>? The reader must reverse-engineer meaning.</div>
+            </div>
+            <div class="code-card good scale-in" style="--i:4">
+              <div class="tag">Intention-revealing</div>
+              <div class="chrome">
+                <div class="dots"><span></span><span></span><span></span></div>
+                <div class="name">Student.java</div>
+              </div>
+              <div class="code"><span class="kw">public class</span> <span class="typ">Student</span> {
+                <span class="hl-good"> <span class="kw">int</span> <span class="good">studentAge</span> = <span
+                    class="num">20</span>;</span>
+                <span class="hl-good"> <span class="kw">int</span> <span class="good">courseDurationDays</span> = <span
+                    class="num">14</span>;</span>
+                <span class="hl-good"> <span class="kw">int</span> <span class="good">totalStudyDays</span> = <span
+                    class="good">studentAge</span> * <span class="good">courseDurationDays</span>;</span>
+                }
+              </div>
+              <div class="caption">The expression now reads like a sentence. No comment required.</div>
+            </div>
+          </div>
+        </div>
+        <div class="clean-props">
+          <div class="prop r" style="--i:5">
+            <h4>Intention-revealing</h4>
+            <p>The name says <em>why</em>, not <em>how</em>. <code>totalStudyDays</code> explains itself.</p>
+          </div>
+          <div class="prop r" style="--i:6">
+            <h4>Pronounceable & searchable</h4>
+            <p>If you cannot say it aloud, you cannot discuss it. Names are discussion tools.</p>
+          </div>
+          <div class="prop r" style="--i:7">
+            <h4>No disinformation</h4>
+            <p>Never name a list <code>accountMap</code>. The name must not lie about type or purpose.</p>
+          </div>
+        </div>
+        <div class="notes" hidden>
+          <div class="n-head"><span class="n-label">Frame</span><span class="n-time">10s</span></div>
+          <p class="n-text">Robert Martin, in <em>Clean Code</em>, calls naming the most underrated skill in software
+            engineering. The name is the smallest unit of documentation — and unlike comments, it cannot be skipped.</p>
+          <div class="n-head"><span class="n-label">Contrast</span><span class="n-time">45s</span></div>
+          <p class="n-text">The left panel shows three variables that are syntactically correct and completely
+            unreadable. <code>x</code>, <code>d</code>, <code>tmp</code> convey nothing. A reader must inspect every use
+            site to reconstruct the semantics — this is the definition of <em>cognitive load</em>.</p>
+          <p class="n-text">The right panel preserves the same computation but reads as prose: <code>studentAge</code>,
+            <code>courseDurationDays</code>, <code>totalStudyDays</code>. The final line is self-documenting. No comment
+            is needed because the code has become the comment.</p>
+          <div class="n-head"><span class="n-label">Three properties</span><span class="n-time">20s</span></div>
+          <p class="n-text">Martin identifies three properties of good names. <strong>Intention-revealing</strong> — the
+            name states the <em>why</em>, not the <em>how</em>. <strong>Pronounceable</strong> — if you cannot say the
+            name in a design discussion, you cannot discuss the code. <strong>Non-disinformative</strong> — the name
+            must not contradict the type or the contents.</p>
+          <div class="n-head"><span class="n-label">Transition</span><span class="n-time">5s</span></div>
+          <p class="n-text">Naming is only the smallest instance of a wider claim: code is communication.</p>
+          <div class="n-q"><strong>Anticipated question</strong>If asked about very short names in mathematics (e.g.,
+            <code>i</code>, <code>j</code> for loops): acceptable when the scope is one line and the convention is
+            universal. The rule is not “always long” but “proportional to the size of the mental context the reader must
+            hold”.</div>
+        </div>
+      </section>
+
+      <!-- 7 · CODE AS COMMUNICATION -->
+      <section class="slide slide-comm" data-index="6">
+        <div class="comm-grid">
+          <div class="comm-head r-fast" style="--i:0">
+            <div class="eyebrow">Section 02 · 2.2</div>
+            <div class="eyebrow">Reading &gt; Writing</div>
+          </div>
+          <div class="comm-body">
+            <h2 class="r-fast" style="--i:1">Code as<br><em>communication</em></h2>
+            <p class="lede r-fast" style="--i:2">Code is read far more often than it is written. Its primary audience is
+              not the compiler — it is the next human.</p>
+            <div class="stats-wall r" style="--i:3">
+              <div class="stat">
+                <div class="num">10×</div>
+                <div class="label">more reading<br>than writing</div>
+              </div>
+              <div class="stat">
+                <div class="num">70%</div>
+                <div class="label">of maintainer time<br>is understanding code</div>
+              </div>
+              <div class="stat">
+                <div class="num">1</div>
+                <div class="label">author writes,<br>many must read</div>
+              </div>
+            </div>
+            <div class="comm-principles r" style="--i:4">
+              <div class="p">
+                <h4>Self-explanatory</h4>
+                <h3>The code carries its meaning</h3>
+                <p>Names, structure, and small functions do the explaining.</p>
+              </div>
+              <div class="p">
+                <h4>Comments as last resort</h4>
+                <h3>Explain why, not what</h3>
+                <p>If a comment explains what, the code is not clear enough.</p>
+              </div>
+            </div>
+          </div>
+          <div class="comm-photos">
+            <div class="p p1 scale-in" style="--i:5"><img
+                src="https://images.unsplash.com/photo-1516116216624-53e697fedbea?w=900&q=80&auto=format&fit=crop"
+                alt="">
+              <div class="cap">Fig. 3a — Reading</div>
+            </div>
+            <div class="p p2 scale-in" style="--i:6"><img
+                src="https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=800&q=80&auto=format&fit=crop"
+                alt="">
+              <div class="cap">Fig. 3b — Editor</div>
+            </div>
+            <div class="p p3 scale-in" style="--i:7"><img
+                src="https://images.unsplash.com/photo-1550439062-609e1531270e?w=700&q=80&auto=format&fit=crop" alt="">
+              <div class="cap">Fig. 3c — Detail</div>
+            </div>
+          </div>
+        </div>
+        <div class="notes" hidden>
+          <div class="n-head"><span class="n-label">Empirical claim</span><span class="n-time">15s</span></div>
+          <p class="n-text">Let me begin with an empirical claim. Multiple studies in software engineering — starting
+            with Zelkowitz and continuing through the modern maintainability literature — converge on a ratio of roughly
+            <strong>ten to one</strong>: developers spend an order of magnitude more time reading code than writing it.
+          </p>
+          <div class="n-head"><span class="n-label">Implication</span><span class="n-time">40s</span></div>
+          <p class="n-text">This single ratio reframes the entire craft. If code were executed once and discarded, we
+            could optimise for the machine. But code is read — reviewed, maintained, extended, debugged — dozens of
+            times over its lifetime. The <em>primary audience</em> of a codebase is the next developer who must
+            understand it.</p>
+          <p class="n-text">This is why we speak of <strong>cognitive load</strong>: every magic number, every
+            abbreviated name, every comment that explains what rather than why, is a small tax on the reader’s working
+            memory.</p>
+          <div class="n-head"><span class="n-label">Two principles</span><span class="n-time">15s</span></div>
+          <p class="n-text">Two principles follow. First, code should be <strong>self-explanatory</strong>: if the
+            reader needs to look elsewhere to understand what a block does, the block is not yet finished. Second,
+            comments should explain <strong>why</strong>, not <strong>what</strong>.</p>
+          <div class="n-head"><span class="n-label">Transition</span><span class="n-time">5s</span></div>
+          <p class="n-text">Code is the durable record; documentation is what carries the reasoning that code cannot.
+          </p>
+          <div class="n-q"><strong>Anticipated question</strong>If asked about “self-documenting code is a myth”
+            arguments: the point is not that comments are useless, but that they <em>cost</em> — they must be
+            maintained, and stale comments actively mislead.</div>
+        </div>
+      </section>
+
+      <!-- 8 · DOCUMENTATION -->
+      <section class="slide slide-doc" data-index="7">
+        <div class="doc-grid">
+          <div class="doc-head">
+            <div>
+              <div class="eyebrow r-fast" style="--i:0;margin-bottom:12px">Section 02 · 2.3 · ADR · Nygard, 2011</div>
+              <h2 class="r-fast" style="--i:1">Documentation &<br><em>knowledge</em> sharing</h2>
+            </div>
+            <div class="badge r" style="--i:2">Knowledge that<br>survives its author</div>
+          </div>
+          <div class="doc-body">
+            <div class="doc-cards r" style="--i:3">
+              <div class="card">
+                <h4>README</h4>
+                <p>What the project is, how to run it, who owns it.</p>
+              </div>
+              <div class="card">
+                <h4>API reference</h4>
+                <p>The contract between services and teams.</p>
+              </div>
+              <div class="card">
+                <h4>ADR</h4>
+                <p>Why an architectural decision was made.</p>
+              </div>
+              <div class="card">
+                <h4>Inline comments</h4>
+                <p>Non-obvious constraints and intent.</p>
+              </div>
+            </div>
+            <div class="adr-card r scale-in" style="--i:4">
+              <h4>Architecture Decision Record — anatomy</h4>
+              <div class="parts">
+                <div class="part">
+                  <h3>Context</h3>
+                  <p>The forces at play.</p>
+                </div>
+                <div class="part">
+                  <h3>Decision</h3>
+                  <p>What we chose, clearly.</p>
+                </div>
+                <div class="part">
+                  <h3>Consequences</h3>
+                  <p>Trade-offs, honestly.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="doc-photos">
+            <div class="p p1 scale-in" style="--i:5"><img
+                src="https://images.unsplash.com/photo-1455390582262-044cdead277a?w=800&q=80&auto=format&fit=crop"
+                alt="">
+              <div class="cap">Fig. 4a — Writing</div>
+            </div>
+            <div class="p p2 scale-in" style="--i:6"><img
+                src="https://images.unsplash.com/photo-1456324504439-367cee3b3c32?w=800&q=80&auto=format&fit=crop"
+                alt="">
+              <div class="cap">Fig. 4b — Drafts</div>
+            </div>
+            <div class="p p3 scale-in" style="--i:7"><img
+                src="https://images.unsplash.com/photo-1434030216411-0b793f4b4173?w=700&q=80&auto=format&fit=crop"
+                alt="">
+              <div class="cap">Fig. 4c — Notes</div>
+            </div>
+          </div>
+        </div>
+        <div class="notes" hidden>
+          <div class="n-head"><span class="n-label">Frame</span><span class="n-time">10s</span></div>
+          <p class="n-text">Documentation is often treated as overhead. But consider what happens when its author leaves
+            the team: in the absence of documentation, all tacit knowledge leaves with them. Documentation is the
+            mechanism by which knowledge survives its author.</p>
+          <div class="n-head"><span class="n-label">Four kinds</span><span class="n-time">30s</span></div>
+          <p class="n-text">Four categories dominate practice. The <strong>README</strong> is the entry point. The
+            <strong>API reference</strong> is a contract — what can be called, and what is guaranteed.
+            <strong>Architecture Decision Records</strong>, introduced by Michael Nygard in 2011, capture the
+            <em>why</em> of a structural choice. <strong>Inline comments</strong> are the rarest and most localised.</p>
+          <div class="n-head"><span class="n-label">ADR anatomy</span><span class="n-time">25s</span></div>
+          <p class="n-text">The ADR deserves emphasis. It has three parts: <strong>Context</strong>, the forces at play;
+            <strong>Decision</strong>, what was chosen; <strong>Consequences</strong>, the honest trade-offs accepted.
+            Notice what is <em>not</em> in an ADR: pros and cons of every option. It records what was decided and why.
+          </p>
+          <div class="n-head"><span class="n-label">Transition</span><span class="n-time">5s</span></div>
+          <p class="n-text">Section three asks what all of this costs when it fails.</p>
+          <div class="n-q"><strong>Anticipated question</strong>If asked how to keep documentation up to date: treat it
+            as part of the definition of done, generate reference docs from code where possible, and reserve
+            human-written documentation for what cannot be derived.</div>
+        </div>
+      </section>
+
+      <!-- 9 · SECTION 03 -->
+      <section class="slide slide-sec3" data-index="8">
+        <div class="giant">03</div>
+        <div class="sec3-content">
+          <div class="sec3-head r-fast" style="--i:0">
+            <div class="eyebrow">Section 03 / 04</div>
+            <div class="eyebrow">Risk & Architecture</div>
+          </div>
+          <div class="sec3-main">
+            <h2 class="r" style="--i:1">Risk &<br><em>Architecture</em></h2>
+            <div class="sec3-items r" style="--i:2">
+              <div class="item"><span class="num">3.1</span><strong>The hidden cost of ambiguity</strong><span>Defects
+                  grow expensive with distance.</span></div>
+              <div class="item"><span class="num">3.2</span><strong>Ubiquitous Language</strong><span>Shared vocabulary
+                  shapes architecture.</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="sec3-photo scale-in" style="--i:3"><img
+            src="https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=800&q=80&auto=format&fit=crop" alt="">
+        </div>
+        <div class="notes" hidden>
+          <div class="n-head"><span class="n-label">Section opener</span><span class="n-time">15s</span></div>
+          <p class="n-text">Section three shifts from the code itself to the wider system. First, we will quantify the
+            cost of ambiguity using Boehm’s classic cost-of-change curve. Then we will see how a shared vocabulary —
+            Domain-Driven Design’s Ubiquitous Language — directly shapes software architecture.</p>
+        </div>
+      </section>
+
+      <!-- 10 · COST -->
+      <section class="slide slide-cost" data-index="9">
+        <div class="cost-bg"><img
+            src="https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=1600&q=80&auto=format&fit=crop" alt="">
+        </div>
+        <div class="cost-grid">
+          <div class="cost-head">
+            <div>
+              <div class="eyebrow r-fast" style="--i:0;margin-bottom:12px">Section 03 · 3.1 · Boehm, 1981</div>
+              <h2 class="r-fast" style="--i:1">The hidden <em>cost</em><br>of ambiguity</h2>
+            </div>
+            <div class="badge r" style="--i:2">A defect found in<br>production can cost<br>up to 100× more</div>
+          </div>
+          <div class="cost-chart">
+            <div class="cost-bars">
+              <div class="cost-bar-wrap" style="--i:0">
+                <div class="mult">1×</div>
+                <div class="cost-bar" style="height:6%"></div>
+              </div>
+              <div class="cost-bar-wrap" style="--i:1">
+                <div class="mult">5×</div>
+                <div class="cost-bar" style="height:14%"></div>
+              </div>
+              <div class="cost-bar-wrap" style="--i:2">
+                <div class="mult">10×</div>
+                <div class="cost-bar" style="height:24%"></div>
+              </div>
+              <div class="cost-bar-wrap" style="--i:3">
+                <div class="mult">30×</div>
+                <div class="cost-bar" style="height:48%"></div>
+              </div>
+              <div class="cost-bar-wrap peak" style="--i:4">
+                <div class="mult">100×</div>
+                <div class="cost-bar" style="height:92%"></div>
+              </div>
+            </div>
+            <div class="cost-labels">
+              <span>Requirements</span><span>Design</span><span>Code</span><span>Test</span><span>Production</span>
+            </div>
+          </div>
+          <div class="cost-side">
+            <div class="cost-cards">
+              <div class="card r" style="--i:5">
+                <h4>Ambiguous</h4>
+                <blockquote>“The app must be user-friendly.”</blockquote>
+                <div class="verdict">Team builds a minimal UI. Client expected onboarding. Weeks of rework.</div>
+              </div>
+              <div class="card good r" style="--i:6">
+                <h4>Precise</h4>
+                <blockquote>“A new user completes onboarding in under 3 minutes, with no more than 5 screens.”
+                </blockquote>
+                <div class="verdict">Measurable. Both sides agree on “done”.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="notes" hidden>
+          <div class="n-head"><span class="n-label">Source</span><span class="n-time">15s</span></div>
+          <p class="n-text">This chart originates with Barry Boehm’s 1981 work on software economics. It shows the cost
+            of fixing a defect as a function of how far the defect has travelled from its origin.</p>
+          <div class="n-head"><span class="n-label">Reading the curve</span><span class="n-time">40s</span></div>
+          <p class="n-text">If we discover a misunderstanding during requirements, the cost is one unit — a
+            conversation, an edit to a document. If we discover it during design, roughly five units. During code, ten.
+            During testing, thirty. In production, one hundred. The precise multipliers vary by project, but the
+            <em>shape</em> of the curve is one of the most consistently reproduced results in software engineering.</p>
+          <p class="n-text">The example on the slide is deliberately ordinary. “The app must be user-friendly” — the
+            team builds a minimal interface; the client expected a full onboarding flow. Weeks of rework, a delayed
+            release, and a damaged relationship. The precise formulation — “under three minutes, no more than five
+            screens” — is measurable, testable, and bilateral.</p>
+          <div class="n-head"><span class="n-label">Key insight</span><span class="n-time">15s</span></div>
+          <p class="n-text">The lesson is not “write longer requirements”. It is that <strong>the cheapest place to
+              prevent a defect is upstream</strong>. Language is a defect-prevention tool, not merely a documentation
+            tool.</p>
+          <div class="n-head"><span class="n-label">Transition</span><span class="n-time">5s</span></div>
+          <p class="n-text">The next slide applies this principle to architecture, where the shared vocabulary of an
+            entire team is at stake.</p>
+          <div class="n-q"><strong>Anticipated question</strong>If asked whether the 100× figure is exaggerated: Boehm’s
+            original 1981 numbers were for very large projects with late defect discovery. Modern agile practice
+            compresses the curve, but does not flatten it.</div>
+        </div>
+      </section>
+
+      <!-- 11 · UBIQUITOUS LANGUAGE -->
+      <section class="slide slide-ubi" data-index="10">
+        <div class="ubi-grid">
+          <div class="ubi-head">
+            <div>
+              <div class="eyebrow r-fast" style="--i:0;margin-bottom:12px">Section 03 · 3.2 · Evans, 2003 · DDD</div>
+              <h2 class="r-fast" style="--i:1">Ubiquitous<br><em>Language</em></h2>
+            </div>
+            <div class="badge r" style="--i:2">Shared vocabulary<br>one model</div>
+          </div>
+          <div class="ubi-body">
+            <div class="diagram r scale-in" style="--i:3">
+              <svg viewBox="0 0 560 280" preserveAspectRatio="none">
+                <line x1="280" y1="60" x2="80" y2="220"></line>
+                <line x1="280" y1="60" x2="480" y2="220"></line>
+                <line x1="80" y1="220" x2="480" y2="220"></line>
+              </svg>
+              <div class="node top">
+                <div class="t">Domain Experts</div>
+                <div class="s">Business knowledge</div>
+              </div>
+              <div class="node left">
+                <div class="t">Developers</div>
+                <div class="s">Model & code</div>
+              </div>
+              <div class="node right">
+                <div class="t">Codebase</div>
+                <div class="s">Classes, methods</div>
+              </div>
+              <div class="center-pill">Ubiquitous Language</div>
+            </div>
+            <div class="ubi-compare r" style="--i:4">
+              <div class="cell">
+                <h4>Without shared language</h4>
+                <p>Domain says “claim”. Developer models <code>Ticket</code>. Tester writes tests for <code>Case</code>.
+                  Three words, three meanings, three bugs.</p>
+              </div>
+              <div class="cell good">
+                <h4>With shared language</h4>
+                <p>Everyone uses <code>Claim</code> — in meetings, database, UI, and tests. One word, one meaning, one
+                  model.</p>
+              </div>
+            </div>
+          </div>
+          <div class="ubi-photos">
+            <div class="p p1 scale-in" style="--i:5"><img
+                src="https://images.unsplash.com/photo-1521737711867-e3b97375f902?w=900&q=80&auto=format&fit=crop"
+                alt="">
+              <div class="cap">Fig. 5a — Workshop</div>
+            </div>
+            <div class="p p2 scale-in" style="--i:6"><img
+                src="https://images.unsplash.com/photo-1497366216548-37526070297c?w=800&q=80&auto=format&fit=crop"
+                alt="">
+              <div class="cap">Fig. 5b — Studio</div>
+            </div>
+          </div>
+        </div>
+        <div class="notes" hidden>
+          <div class="n-head"><span class="n-label">Concept</span><span class="n-time">15s</span></div>
+          <p class="n-text">Eric Evans, in <em>Domain-Driven Design</em> (2003), introduced the concept of a
+            <strong>Ubiquitous Language</strong>: a single shared vocabulary used identically by domain experts,
+            developers, and the codebase itself. The term is not a metaphor — it is a design discipline.</p>
+          <div class="n-head"><span class="n-label">Failure mode</span><span class="n-time">35s</span></div>
+          <p class="n-text">Consider the failure mode. The domain expert speaks of <em>claims</em>. The developer models
+            a <code>Ticket</code>. The tester writes tests for a <code>Case</code>. The database stores a
+            <code>record</code>. Four names, one concept — and the translator between them is a human, working from
+            memory, under deadline. Every translation is an opportunity for an error.</p>
+          <p class="n-text">With a shared vocabulary, the same word appears in the meeting, the UML diagram, the
+            database table, the API endpoint, and the test name. The <em>code literally speaks the domain</em>.</p>
+          <div class="n-head"><span class="n-label">Architectural impact</span><span class="n-time">20s</span></div>
+          <p class="n-text">This is why Ubiquitous Language is an <em>architectural</em> concept, not just a
+            documentation convention. It determines the boundaries of bounded contexts, the names of aggregates and
+            domain events, and the shape of the API surface.</p>
+          <div class="n-head"><span class="n-label">Transition</span><span class="n-time">5s</span></div>
+          <p class="n-text">The final section applies this to the two most important audiences of our words today: our
+            collaborators, and AI systems.</p>
+          <div class="n-q"><strong>Anticipated question</strong>If asked how Ubiquitous Language scales across
+            microservices: each bounded context has its own Ubiquitous Language. The word <em>Customer</em> may mean
+            different things in Billing and in Support — the discipline is to make those boundaries explicit.</div>
+        </div>
+      </section>
+
+      <!-- 12 · SECTION 04 -->
+      <section class="slide slide-sec4" data-index="11">
+        <div class="giant">04</div>
+        <div class="sec4-content">
+          <div class="sec4-head r-fast" style="--i:0">
+            <div class="eyebrow">Section 04 / 04</div>
+            <div class="eyebrow">Human & Machine</div>
+          </div>
+          <div class="sec4-main">
+            <h2 class="r" style="--i:1">Human<br>& <em>Machine</em></h2>
+            <div class="sec4-items r" style="--i:2">
+              <div class="item"><span class="num">4.1</span><strong>Agile collaboration</strong><span>Reviews, PRs,
+                  discussions.</span></div>
+              <div class="item"><span class="num">4.2</span><strong>Words in the age of AI</strong><span>Natural
+                  language as interface.</span></div>
+              <div class="item"><span class="num">4.3</span><strong>Case study</strong><span>From ambiguity to
+                  clarity.</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="sec4-teaser scale-in" style="--i:3"><img
+            src="https://images.unsplash.com/photo-1622979135225-d2ba269cf1ac?w=900&q=80&auto=format&fit=crop" alt="">
+        </div>
+        <div class="notes" hidden>
+          <div class="n-head"><span class="n-label">Section opener</span><span class="n-time">15s</span></div>
+          <p class="n-text">The final section turns to the two most important audiences of our words today: our human
+            collaborators, and increasingly, artificial intelligence systems. We will see how written communication
+            shapes team dynamics, how prompt engineering is becoming a technical skill, and finally a short case study
+            that ties the entire talk together.</p>
+        </div>
+      </section>
+
+      <!-- 13 · AGILE -->
+      <section class="slide slide-agile" data-index="12">
+        <div class="agile-bg"><img
+            src="https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?w=1600&q=80&auto=format&fit=crop" alt="">
+        </div>
+        <div class="agile-grid">
+          <div class="agile-head">
+            <div>
+              <div class="eyebrow r-fast" style="--i:0;margin-bottom:12px">Section 04 · 4.1 · Agile Manifesto, 2001
+              </div>
+              <h2 class="r-fast" style="--i:1">Communication in<br><em>Agile</em> teams</h2>
+            </div>
+            <div class="badge r"
+              style="--i:2;font-family:var(--mono);font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:rgba(255,255,255,.4);text-align:right;line-height:1.5">
+              Written<br>collaboration</div>
+          </div>
+          <div class="agile-body">
+            <p class="lede r-fast" style="--i:3">Code reviews, pull requests, and technical discussions are written
+              communication. The quality of the words determines the quality of the collaboration.</p>
+            <div class="agile-compare r" style="--i:4">
+              <div class="card">
+                <h4>Unhelpful review</h4>
+                <blockquote>“This code is bad.”</blockquote>
+                <div class="verdict">Attacks the author. No direction.</div>
+              </div>
+              <div class="card good">
+                <h4>Constructive review</h4>
+                <blockquote>“Consider extracting this loop into a <code>calculateTotal()</code> function. It reduces
+                  duplication and makes the test easier to write.”</blockquote>
+                <div class="verdict">Targets the code. Teaches.</div>
+              </div>
+            </div>
+          </div>
+          <div class="agile-pr scale-in" style="--i:5">
+            <h4>A pull request that respects the reader</h4>
+            <div class="field"><span class="k">What</span><span class="v">Extract total computation into <code
+                  style="font-family:var(--mono);font-size:11px;color:#a3e87a">calculateTotal()</code>.</span></div>
+            <div class="field"><span class="k">Why</span><span class="v">Removes duplicated loop; makes unit testing
+                straightforward.</span></div>
+            <div class="field"><span class="k">How</span><span class="v">Refactor only — no behaviour change. Tests
+                added for the new function.</span></div>
+            <div class="field"><span class="k">Impact</span><span class="v">10 files touched. No API changes.
+                Screenshots below.</span></div>
+          </div>
+        </div>
+        <div class="notes" hidden>
+          <div class="n-head"><span class="n-label">Frame</span><span class="n-time">10s</span></div>
+          <p class="n-text">The Agile Manifesto values “individuals and interactions over processes and tools”. In
+            practice, a great deal of that interaction is <em>written</em>: code reviews, pull request descriptions,
+            design discussions in tickets, architectural proposals.</p>
+          <div class="n-head"><span class="n-label">Contrast</span><span class="n-time">30s</span></div>
+          <p class="n-text">Compare the two reviews. “This code is bad” does three things at once: it attacks the author
+            rather than the code, it gives no direction, and it implicitly closes the discussion. Studies of code review
+            effectiveness consistently find that reviews phrased as <em>questions or suggestions</em> — not judgements —
+            produce faster acceptance and better learning.</p>
+          <p class="n-text">The constructive version targets the code (“this loop”), offers a specific alternative
+            (<code>calculateTotal()</code>), and justifies it in terms the author cares about.</p>
+          <div class="n-head"><span class="n-label">PR anatomy</span><span class="n-time">20s</span></div>
+          <p class="n-text">The same principle applies to pull requests. A description that answers four questions —
+            <strong>What</strong> changed, <strong>Why</strong>, <strong>How</strong>, and <strong>Impact</strong> —
+            respects the reviewer’s time and reduces review latency.</p>
+          <div class="n-head"><span class="n-label">Transition</span><span class="n-time">5s</span></div>
+          <p class="n-text">Written communication scales to human teams. It now scales to machines as well.</p>
+          <div class="n-q"><strong>Anticipated question</strong>If asked about constructive feedback on <em>design</em>
+            decisions rather than code: the same four-part structure applies — context, options considered, the
+            recommendation, and the trade-offs accepted.</div>
+        </div>
+      </section>
+
+      <!-- 14 · SMART GLASSES -->
+      <section class="slide slide-glass" data-index="13">
+        <div class="glass-vignette"></div>
+        <div class="glass-grid">
+          <div class="glass-head">
+            <div>
+              <div class="eyebrow r-fast" style="--i:0;margin-bottom:12px">Section 04 · 4.2 · Words as interface</div>
+              <h2 class="r-fast" style="--i:1">Words in the<br>age of <em>AI</em></h2>
+            </div>
+            <div class="badge r" style="--i:2">Smart glasses<br>· preview</div>
+          </div>
+          <div class="glass-body">
+            <p class="lede r-fast" style="--i:3">Natural language has become a programming interface. On voice-first
+              devices, words are not just the input — they are the entire interaction.</p>
+            <div class="glass-specs r" style="--i:4">
+              <div class="spec"><span class="k">Camera array</span><span class="v">12 MP · 4K video</span></div>
+              <div class="spec"><span class="k">Microphones</span><span class="v">5-mic beamforming</span></div>
+              <div class="spec"><span class="k">Display</span><span class="v">Micro-LED waveguide</span></div>
+              <div class="spec"><span class="k">On-board AI</span><span class="v">Neural engine · on-device</span></div>
+              <div class="spec"><span class="k">Weight</span><span class="v">48 g · titanium frame</span></div>
+            </div>
+            <div class="glass-prompt r-fast" style="--i:5">
+              <div class="label">Voice prompt · strong</div>
+              <div class="text"><span class="dim">›</span> Create a responsive student portal<br><span
+                  class="dim">›</span> using React and Tailwind CSS.<br><span class="dim">›</span> Add a login page and
+                a dashboard.<br><span class="dim">›</span> Target: university students.<br><span class="dim">›</span>
+                Design: <span class="hl">clean, accessible, mobile-first.</span></div>
+            </div>
+          </div>
+          <div class="glass-product">
+            <div class="glass-hero scale-in" style="--i:6"><img
+                src="https://images.unsplash.com/photo-1622979135225-d2ba269cf1ac?w=1400&q=85&auto=format&fit=crop"
+                alt="Smart glasses — hero"></div>
+            <div class="gplate gplate-detail scale-in" style="--i:7"><img
+                src="https://images.unsplash.com/photo-1572635196237-14b3f281503f?w=800&q=80&auto=format&fit=crop"
+                alt="Smart glasses — detail">
+              <div class="tag">Fig. 6b — Temple detail</div>
+            </div>
+            <div class="gplate gplate-closeup scale-in" style="--i:8"><img
+                src="https://images.unsplash.com/photo-1574258495973-f010dfbb5371?w=800&q=80&auto=format&fit=crop"
+                alt="Smart glasses — lens">
+              <div class="tag">Fig. 6c — Lens</div>
+            </div>
+            <div class="gplate gplate-component scale-in" style="--i:9"><img
+                src="https://images.unsplash.com/photo-1518770660439-4636190af475?w=800&q=80&auto=format&fit=crop"
+                alt="Component">
+              <div class="tag">Fig. 6d — Silicon</div>
+            </div>
+            <div class="callout c1 r" style="--i:10">Camera · 12MP</div>
+            <div class="callout c2 r" style="--i:11">Mic array</div>
+            <div class="callout c3 r" style="--i:12">Waveguide display</div>
+            <div class="callout c4 r" style="--i:13">Neural engine</div>
+          </div>
+        </div>
+        <div class="notes" hidden>
+          <div class="n-head"><span class="n-label">Frame</span><span class="n-time">10s</span></div>
+          <p class="n-text">Large language models have turned natural language into a programming interface. This is a
+            genuine shift in the discipline: we now write <em>instructions in English</em> and an AI generates the
+            artifact.</p>
+          <div class="n-head"><span class="n-label">Contrast</span><span class="n-time">30s</span></div>
+          <p class="n-text">Consider the two prompts. “Create a website” is syntactically well-formed but semantically
+            empty. The model must guess the audience, the technology, the constraints, and the design language — and it
+            will guess generically, because that is what minimal information affords.</p>
+          <p class="n-text">The second prompt specifies <strong>context</strong> (university students),
+            <strong>technologies</strong> (React, Tailwind), <strong>features</strong> (login, dashboard), and
+            <strong>quality attributes</strong> (clean, accessible, mobile-first). The output is bounded, targeted, and
+            — crucially — <em>verifiable</em>.</p>
+          <div class="n-head"><span class="n-label">Hardware connection</span><span class="n-time">25s</span></div>
+          <p class="n-text">This becomes especially concrete on voice-first hardware. Smart glasses — modelled on
+            products such as Ray-Ban Meta — replace the keyboard with a microphone. The camera captures visual context;
+            the speaker returns audio; the entire interaction is words. On such devices precision is not a soft skill —
+            it is the interface itself.</p>
+          <p class="n-text">But there is a limitation. AI follows instructions; it cannot read intent. Ambiguity does
+            not disappear in AI-assisted development — it is amplified, because the model will confidently fill the gap
+            with a plausible but wrong assumption.</p>
+          <div class="n-head"><span class="n-label">Transition</span><span class="n-time">5s</span></div>
+          <p class="n-text">Let me close with a short case study that ties everything together.</p>
+          <div class="n-q"><strong>Anticipated question</strong>If asked whether prompt engineering is a temporary
+            skill: the specific techniques will evolve, but the underlying discipline — stating context, constraints,
+            and success criteria precisely — is exactly what requirements engineering has always demanded.</div>
+        </div>
+      </section>
+
+      <!-- 15 · CASE STUDY -->
+      <section class="slide slide-case" data-index="14">
+        <div class="case-bg"><img
+            src="https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=1600&q=80&auto=format&fit=crop" alt="">
+        </div>
+        <div class="case-grid">
+          <div class="case-head">
+            <div>
+              <div class="eyebrow r-fast" style="--i:0;margin-bottom:12px">Section 04 · 4.3 · Realistic scenario</div>
+              <h2 class="r-fast" style="--i:1">From ambiguity<br>to <em>clarity</em></h2>
+            </div>
+            <div class="badge r" style="--i:2">One sentence<br>cost 3 weeks</div>
+          </div>
+          <div class="case-timelines">
+            <div class="timeline r scale-in" style="--i:3">
+              <h3>The ambiguous path</h3>
+              <div class="row"><span class="day">MON</span><span>Client says: <em>“Add login.”</em></span></div>
+              <div class="row"><span class="day">W1</span><span>Team builds email + password login.</span></div>
+              <div class="row"><span class="day">W2</span><span>Client expected university SSO.</span></div>
+              <div class="row"><span class="day">W3</span><span>Rework: new auth, tests, docs.</span></div>
+            </div>
+            <div class="timeline good r scale-in" style="--i:4">
+              <h3>The precise path</h3>
+              <div class="row"><span class="day">MON</span><span>Requirement: <em>“Support Google SSO for students with
+                    a university email.”</em></span></div>
+              <div class="row"><span class="day">W1</span><span>Team builds exactly that.</span></div>
+              <div class="row"><span class="day">W2</span><span>Tests pass. Docs match.</span></div>
+              <div class="row"><span class="day">W3</span><span>Feature ships on schedule.</span></div>
+            </div>
+          </div>
+          <div class="case-impact r" style="--i:5">
+            <div class="num">3 weeks</div>
+            <div class="txt"><strong>Precise language saved three weeks of engineering time</strong>, prevented a rushed
+              release, and kept documentation consistent with code. This is the real cost of ambiguity: time, money, and
+              trust.</div>
+          </div>
+        </div>
+        <div class="notes" hidden>
+          <div class="n-head"><span class="n-label">Setup</span><span class="n-time">10s</span></div>
+          <p class="n-text">This is a short, realistic scenario drawn from a common pattern in authentication work. The
+            two paths diverge from the same Monday morning.</p>
+          <div class="n-head"><span class="n-label">Ambiguous path</span><span class="n-time">30s</span></div>
+          <p class="n-text">Client says “Add login.” The team interprets this as local username-and-password
+            authentication — a reasonable default — and builds it. In week two, the client reveals they expected
+            university single-sign-on, because in their mental model “login” has always meant SSO. Week three is rework:
+            a new authentication flow, new tests, new documentation, and a delayed release.</p>
+          <div class="n-head"><span class="n-label">Precise path</span><span class="n-time">30s</span></div>
+          <p class="n-text">Now consider the alternative. If the requirement had been written as “Support Google SSO
+            login for students with a university email address”, the team would have built exactly that in week one.
+            Three weeks saved — not by better engineering, but by better words.</p>
+          <div class="n-head"><span class="n-label">Lesson</span><span class="n-time">15s</span></div>
+          <p class="n-text">The lesson is not that the team was careless. It is that <em>ambiguity is invisible at the
+              moment it is committed</em>. Both parties believe they agree. The defect only becomes visible when it has
+            already travelled downstream — where it is most expensive to correct.</p>
+          <div class="n-head"><span class="n-label">Transition</span><span class="n-time">5s</span></div>
+          <p class="n-text">This brings us to the conclusion.</p>
+          <div class="n-q"><strong>Anticipated question</strong>If asked how to prevent this class of defect
+            systematically: write acceptance criteria for every requirement, use concrete examples (given/when/then),
+            and have the client confirm the <em>examples</em> rather than the abstract statement.</div>
+        </div>
+      </section>
+
+      <!-- 16 · CONCLUSION -->
+      <section class="slide slide-end" data-index="15">
+        <div class="end-bg"><img
+            src="https://images.unsplash.com/photo-1455390582262-044cdead277a?w=1600&q=80&auto=format&fit=crop" alt="">
+        </div>
+        <div class="end-grid">
+          <div class="end-head r-fast" style="--i:0">
+            <div class="eyebrow">Conclusion · References</div>
+            <div class="badge">16 / 16</div>
+          </div>
+          <div class="end-main">
+            <blockquote class="end-quote r-fast" style="--i:1">“The quality of the words we use<br>is the quality of the
+              software <span class="accent">we build.</span>”</blockquote>
+            <div class="end-by r" style="--i:2">Closing statement · Mohammed Elhafyani</div>
+          </div>
+          <div class="end-foot">
+            <div class="refs">
+              <h4>References</h4>
+              <div class="list">
+                <div class="ref"><span class="n">[1]</span><span>Martin, R. C. (2008). <em>Clean Code.</em></span></div>
+                <div class="ref"><span class="n">[2]</span><span>Fowler, M. (2018). <em>Refactoring.</em></span></div>
+                <div class="ref"><span class="n">[3]</span><span>Evans, E. (2003). <em>Domain-Driven Design.</em></span>
+                </div>
+                <div class="ref"><span class="n">[4]</span><span>Brooks, F. P. (1975). <em>The Mythical
+                      Man-Month.</em></span></div>
+                <div class="ref"><span class="n">[5]</span><span>Boehm, B. W. (1981). <em>Software Engineering
+                      Economics.</em></span></div>
+                <div class="ref"><span class="n">[6]</span><span>ISO/IEC/IEEE 29148:2018.</span></div>
+              </div>
+            </div>
+            <div class="caps">
+              <div class="cap">Master's Seminar<br><strong>Computer Science</strong></div>
+              <div class="cap">2025<br><strong>Mohammed Elhafyani</strong></div>
+            </div>
+          </div>
+        </div>
+        <div class="notes" hidden>
+          <div class="n-head"><span class="n-label">Summary</span><span class="n-time">25s</span></div>
+          <p class="n-text">To conclude, I want to leave you with one idea: <em>words are infrastructure</em>. Not
+            decoration, not soft skills, not the “non-technical” half of engineering — infrastructure, in the same sense
+            as the build system or the API gateway.</p>
+          <div class="n-head"><span class="n-label">Three levels</span><span class="n-time">25s</span></div>
+          <p class="n-text">At the level of <strong>requirements</strong>, precise language prevents the most expensive
+            class of defect — the one discovered in production. At the level of <strong>code and documentation</strong>,
+            clear language is what allows a system to survive its first author. At the level of <strong>collaboration
+              and AI</strong>, shared vocabulary is what allows teams and tools to operate on the same model of reality.
+          </p>
+          <div class="n-head"><span class="n-label">Closing</span><span class="n-time">15s</span></div>
+          <p class="n-text">The quality of the words we use is the quality of the software we build. Thank you — I am
+            happy to take questions on any part of this argument.</p>
+          <div class="n-q"><strong>Anticipated questions — general prep</strong><br>
+            · <em>Isn't this just good writing?</em> — Good writing is necessary but not sufficient; Ubiquitous
+            Language, ADR structure, and acceptance criteria are <em>engineering</em> forms of prose.<br>
+            · <em>Does AI make this less relevant?</em> — No: it raises the bar, because AI cannot infer intent.<br>
+            · <em>How do we teach this?</em> — By requiring written artifacts (ADRs, reviews, tests) in every course,
+            not only code.
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="ctrl" id="prevBtn" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="2.5">
+        <path d="M15 18l-6-6 6-6" />
+      </svg></button>
+    <div
+      style="font-family:var(--mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.6);padding:0 12px">
+      <span id="currentNum" style="color:var(--paper);font-weight:600">01</span> / 16
+    </div>
+    <button class="ctrl" id="nextBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <path d="M9 18l6-6-6-6" />
+      </svg></button>
+    <div class="divider"></div>
+    <button class="ctrl" id="notesBtn">Notes</button>
+    <button class="ctrl primary" id="presentBtn" title="Fullscreen (F)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3" />
+      </svg>
+      Present
+    </button>
+  </div>
+
+  <div class="notes-panel" id="notesPanel">
+    <div class="notes-head"><span>Speaker Notes</span><button class="notes-close" id="notesClose">×</button></div>
+    <div class="notes-body" id="notesBody"></div>
+  </div>
+
+  <script>
+    (function () {
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const total = slides.length;
+      const deck = document.getElementById('deck');
+      const shell = document.querySelector('.deck-shell');
+      const prevBtn = document.getElementById('prevBtn');
+      const nextBtn = document.getElementById('nextBtn');
+      const currentNum = document.getElementById('currentNum');
+      const railFill = document.getElementById('railFill');
+      const slideId = document.getElementById('slideId');
+      const notesBtn = document.getElementById('notesBtn');
+      const notesPanel = document.getElementById('notesPanel');
+      const notesBody = document.getElementById('notesBody');
+      const notesClose = document.getElementById('notesClose');
+      const presentBtn = document.getElementById('presentBtn');
+
+      let current = 0;
+
+      /* ---------- Fullscreen / presentation mode ---------- */
+      const BASE_W = 1600;
+      const BASE_H = 900;
+
+      function fitDeck() {
+        if (!document.documentElement.classList.contains('is-presenting')) {
+          deck.style.transform = '';
+          return;
+        }
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const scale = Math.min(vw / BASE_W, vh / BASE_H);
+        deck.style.transform = `scale(${scale})`;
+      }
+
+      async function toggleFullscreen() {
+        try {
+          if (!document.fullscreenElement) {
+            const el = document.documentElement;
+            if (el.requestFullscreen) await el.requestFullscreen();
+            else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen();
+            document.documentElement.classList.add('is-presenting');
+            // give the browser a tick to apply fullscreen, then size
+            requestAnimationFrame(fitDeck);
+          } else {
+            await document.exitFullscreen();
+            document.documentElement.classList.remove('is-presenting');
+            deck.style.transform = '';
+          }
+        } catch (err) {
+          // Fallback: if fullscreen API fails, still try to enter presentation scaling
+          const active = document.documentElement.classList.toggle('is-presenting');
+          fitDeck();
+          if (!active) deck.style.transform = '';
+        }
+      }
+
+      document.addEventListener('fullscreenchange', () => {
+        const isFs = !!document.fullscreenElement;
+        document.documentElement.classList.toggle('is-presenting', isFs);
+        fitDeck();
+      });
+      document.addEventListener('webkitfullscreenchange', () => {
+        const isFs = !!document.webkitFullscreenElement;
+        document.documentElement.classList.toggle('is-presenting', isFs);
+        fitDeck();
+      });
+      window.addEventListener('resize', fitDeck);
+      window.addEventListener('orientationchange', () => setTimeout(fitDeck, 200));
+
+      presentBtn.addEventListener('click', toggleFullscreen);
+
+      /* ---------- Slide navigation ---------- */
+      function updateSlideId() {
+        const n = String(current + 1).padStart(2, '0');
+        slideId.querySelector('.n').textContent = n;
+        currentNum.textContent = n;
+      }
+
+      function applySlide(index) {
+        slides.forEach((s, i) => {
+          const active = i === index;
+          s.classList.toggle('active', active);
+          if (active) {
+            s.querySelectorAll('.r,.r-fast,.scale-in').forEach(el => {
+              el.style.animation = 'none';
+              void el.offsetHeight;
+              el.style.animation = '';
+            });
+          }
+        });
+      }
+
+      function goTo(index) {
+        if (index < 0) index = 0;
+        if (index >= total) index = total - 1;
+        if (index === current && slides[index].classList.contains('active')) return;
+
+        const newIndex = index;
+        const doUpdate = () => {
+          applySlide(newIndex);
+          current = newIndex;
+          prevBtn.disabled = newIndex === 0;
+          nextBtn.disabled = newIndex === total - 1;
+          railFill.style.width = ((newIndex / (total - 1)) * 100) + '%';
+          updateSlideId();
+          if (notesPanel.classList.contains('open')) updateNotes();
+        };
+
+        if (document.startViewTransition) {
+          try { document.startViewTransition(doUpdate); }
+          catch (e) { doUpdate(); }
+        } else {
+          doUpdate();
+        }
+      }
+
+      function next() { if (current < total - 1) goTo(current + 1); }
+      function prev() { if (current > 0) goTo(current - 1); }
+
+      function updateNotes() {
+        const notes = slides[current].querySelector('.notes');
+        notesBody.innerHTML = notes ? notes.innerHTML : '<p style="opacity:.5">No notes for this slide.</p>';
+        notesBody.scrollTop = 0;
+      }
+      function toggleNotes() {
+        notesPanel.classList.toggle('open');
+        if (notesPanel.classList.contains('open')) updateNotes();
+      }
+
+      nextBtn.addEventListener('click', next);
+      prevBtn.addEventListener('click', prev);
+      notesBtn.addEventListener('click', toggleNotes);
+      notesClose.addEventListener('click', toggleNotes);
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') { e.preventDefault(); next(); }
+        else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); prev(); }
+        else if (e.key === 'n' || e.key === 'N') { e.preventDefault(); toggleNotes(); }
+        else if (e.key === 'f' || e.key === 'F') { e.preventDefault(); toggleFullscreen(); }
+        else if (e.key === 'Escape') {
+          if (document.fullscreenElement) { /* browser handles exit */ }
+          else if (notesPanel.classList.contains('open')) notesPanel.classList.remove('open');
+        }
+      });
+
+      let tX = 0, tY = 0;
+      deck.addEventListener('touchstart', e => {
+        tX = e.changedTouches[0].screenX;
+        tY = e.changedTouches[0].screenY;
+      }, { passive: true });
+      deck.addEventListener('touchend', e => {
+        const dx = e.changedTouches[0].screenX - tX;
+        const dy = e.changedTouches[0].screenY - tY;
+        if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) dx < 0 ? next() : prev();
+      }, { passive: true });
+
+      updateSlideId();
+      railFill.style.width = '0%';
+    })();
+  </script>
+</body>
+
+</html>
